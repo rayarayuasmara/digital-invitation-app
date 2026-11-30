@@ -5,7 +5,7 @@ Project Supabase: `awwraxmftlbekclwdrix`
 Folder ini mencatat semua perubahan skema dan kebijakan akses. Tujuannya: kalau
 suatu saat perlu mengulang, memeriksa, atau membatalkan perubahan, ada jejaknya.
 
-Frontend dashboard adalah app React di `app/` (Vite). Frontend memanggil
+Frontend dashboard memakai Next.js App Router. Frontend memanggil
 Supabase langsung lewat `supabase-js`, jadi **setiap RPC di bawah ini
 adalah bagian dari kontrak API**. Mengubah nama atau parameter fungsi akan
 memutus halaman tanpa error build.
@@ -43,6 +43,10 @@ Jalankan **berurutan**. Jangan melompat.
 | 23 | `2026-11-24-p16-edit-event-details.sql` | RPC `save_event_details` untuk mengubah judul, tanggal, lokasi, Maps, dan sesi. Terapkan setelah p15, sebelum deploy editor di tab Undangan. Slug dan publikasi tidak berubah; tamu dari sesi yang dihapus dipindahkan ke sesi pertama. |
 | 24 | `2026-11-24-p17-general-location-links.sql` | Terapkan setelah p16 dan sebelum deploy UI tautan lokasi. Onboarding dan editor menerima tautan HTTP(S) dari domain selain Google Maps; kontrak RPC dan kolom lama tetap sama. |
 | 25 | `2026-11-25-p18-edit-event-slug.sql` | `save_event_details` menerima `p_slug` opsional, sehingga alamat tautan bisa diubah bersama detail lain selama undangan masih draf. Trigger `events_guard_slug` tetap mengunci slug setelah publish. Pemanggil lama dengan enam argumen tetap jalan. |
+| 26 | `2026-11-26-p19-event-gift-account.sql` | Rekening Tanda Kasih opsional per acara, tanpa data bawaan. Pemilik mengatur melalui `save_event_gift_account`; undangan aktif dan pratinjau membacanya melalui `get_event_gift_account` dengan token yang sesuai — **diterapkan 2026-11-26** (migration `p19_event_gift_account`). |
+| 27 | `2026-11-26-p20-dashboard-rsvp.sql` | `get_client_dashboard_data` mengembalikan jumlah orang yang benar-benar dikonfirmasi per RSVP dan masa aktif efektif dari `event_entitlements`. Tanda tangan RPC dan hak akses tetap sama — **diterapkan 2026-11-26** (versi `20261126154412`, migration `p20_dashboard_rsvp`). |
+| 28 | `2026-11-30-p21-scanner-stabilization.sql` | Pemilik dapat menyiapkan kode petugas tanpa mengganti kode yang sudah ada. `scanner_check_in` menjaga satu hasil check-in per tamu dan tetap mengenali referensi daftar lama. |
+| 29 | `2026-11-30-p22-public-rsvp-totals.sql` | Ganti ringkasan individual dengan agregat untuk undangan terbit yang masih aktif. Cabut akses klien ke `get_event_rsvp_summary`; undangan lama tetap terbuka tanpa bagian ringkasan. |
 
 ### Prasyarat tiap tahap
 
@@ -53,6 +57,8 @@ Jalankan **berurutan**. Jangan melompat.
 - **#3–#6** tidak mengubah kontrak API, aman kapan saja.
 - **#6 khusus data uji.** Jangan dijalankan pada acara yang tautannya sudah
   dikirim ke tamu. Lihat bagian 4.
+- **#28–#29** terapkan di staging sebelum menguji frontend yang memakai
+  `ensure_event_scanner_code` dan `get_event_rsvp_totals`.
 
 ### Cara menjalankan
 
@@ -94,7 +100,7 @@ Tidak ada yang bisa membaca tabel langsung.
 | `submit_rsvp(token, status, pax)` | `invitation.html` | token undangan |
 | `send_wish(token, message)` | `invitation.html` | token undangan |
 | `get_event_wishes(token)` | `invitation.html` | token undangan |
-| `get_event_rsvp_summary(token)` | `invitation.html` | token undangan |
+| `get_event_rsvp_totals(token)` | `src/features/invitation/mount-invitation.js` | token undangan terbit dan aktif (P22) |
 | `scanner_event_info(kode)` | `src/lib/scanner.ts` | kode petugas acara |
 | `scanner_list_guests(kode)` | `src/lib/scanner.ts` | kode petugas acara |
 | `scanner_check_in(kode, input)` | `src/lib/scanner.ts` | kode petugas acara |
@@ -104,7 +110,7 @@ Tidak ada yang bisa membaca tabel langsung.
 `create_event`, `get_client_dashboard_data`, `list_client_guests`, `add_guest_by_client`,
 `update_guest_by_client`, `update_guest_sent_status`, `delete_guest_by_client`,
 `get_scanner_guests`, `check_in_guest`, `process_check_in`,
-`events_rotate_scanner_code`.
+`events_rotate_scanner_code`, `ensure_event_scanner_code` (P21).
 
 Semuanya memeriksa `auth.uid()` dan membatasi ke acara milik pemanggil.
 `events_rotate_scanner_code` membuat kode petugas 16 hex. Kode ini hanya
@@ -302,9 +308,8 @@ fungsi apa pun — hanya membuka kembali data ke publik.
   meningkat.
 - `get_scanner_guests` masih mengembalikan `invitation_token`, tapi hanya untuk
   pemilik acara yang login.
-- `get_event_rsvp_summary(token)` mengembalikan nama dan status RSVP semua tamu
-  kepada pemegang satu token undangan. Pastikan perilaku ini memang keputusan
-  privasi produk; pertimbangkan opsi nonaktif atau ringkasan agregat.
+- Sebelum P22 diterapkan, `get_event_rsvp_summary(token)` masih membuka data
+  RSVP individual. Setelah P22, aplikasi hanya memakai ringkasan agregat.
 
 ### P10 — akses langsung dan validasi publik
 

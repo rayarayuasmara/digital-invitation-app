@@ -1,0 +1,20 @@
+/* Select rows drop their padding: the trigger fills the row and owns the
+   hover, press, and open background. */
+.selectRow {
+  padding: 0;
+}
+
+.capacity {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.capacityLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.capacityControl { margin-inline-start: auto; zoom: 0.7; }
+
+.form .action { justify-content: flex-start; }
+.action + .action { border-top: 1px solid var(--line); }

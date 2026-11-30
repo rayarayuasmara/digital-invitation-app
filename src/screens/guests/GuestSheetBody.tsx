@@ -1,14 +1,16 @@
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check, Copy, Printer, Smartphone, Trash2 } from 'lucide-react'
-import { Button } from '@/components/arc/button/button'
+import { BottomSheetForm } from '@/components/BottomSheetForm'
 import { Input } from '@/components/arc/input/input'
 import { Select } from '@/components/arc/select/select'
 import { Switch } from '@/components/arc/switch/switch'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { AdaptiveStepper, AdaptiveStepperDecrement, AdaptiveStepperIncrement, AdaptiveStepperValue } from '@/components/motion/adaptive-stepper'
 import type { Guest, GuestForm } from '@/lib/guests'
-import { emptyForm, statusLabels } from './guest-helpers'
+import { statusLabels } from '@/lib/guest-status'
+import { emptyForm } from './guest-helpers'
+import styles from './GuestSheetBody.module.css'
 
 /** The three RSVP states a client can set by hand; `pending` clears the RSVP row. */
 export type RsvpChoice = 'hadir' | 'tidak_hadir' | 'pending'
@@ -28,10 +30,10 @@ export type BodyProps = {
 }
 
 const statusChoices: { value: StatusChoice; label: string }[] = [
-  { value: 'belum_terkirim', label: statusLabels.belum_terkirim },
-  { value: 'pending', label: statusLabels.pending },
   { value: 'hadir', label: statusLabels.hadir },
   { value: 'tidak_hadir', label: statusLabels.tidak_hadir },
+  { value: 'pending', label: statusLabels.pending },
+  { value: 'belum_terkirim', label: statusLabels.belum_terkirim },
 ]
 
 const invitationTypes = [
@@ -45,10 +47,6 @@ function rsvpOf(guest: Guest | null): RsvpChoice {
   return 'pending'
 }
 
-/**
- * Guest form grouped like iOS Settings: one wrapper per section, rows separated by
- * hairline dividers, and the status rows last so a mistaken RSVP can be corrected.
- */
 export function GuestSheetBody({ guest, categories, sessions, onSave, onCopyLink, onDelete }: BodyProps) {
   const fieldId = useId()
   const [form, setForm] = useState<GuestForm>(
@@ -139,50 +137,30 @@ export function GuestSheetBody({ guest, categories, sessions, onSave, onCopyLink
   }
 
   return (
-    <form className="ios-form" onSubmit={submit} aria-busy={busy}>
+    <BottomSheetForm className={styles.form} onSubmit={submit} busy={busy} error={error}
+      submitLabel={guest ? 'Simpan perubahan' : 'Tambah tamu'}>
       <section className="ios-group" aria-label="Data tamu">
         <div className="ios-group-body">
           <div className="ios-row">
-            <Input label="Nama tamu" value={form.name} onChange={e => set('name', e.target.value)} required />
+            <Input fieldClassName="ios-field" label="Nama tamu" name="guestName" autoComplete="off" placeholder="Isi nama…"
+              value={form.name} onChange={e => set('name', e.target.value)} required />
           </div>
           <div className="ios-row">
-            <Input
-              label="No. WhatsApp"
-              type="tel"
-              inputMode="tel"
-              placeholder="Opsional"
-              value={form.phone}
-              onChange={e => set('phone', e.target.value)}
-            />
+            <Input fieldClassName="ios-field" label="No. WhatsApp" name="guestPhone" type="tel" inputMode="tel" autoComplete="off"
+              placeholder="Opsional" value={form.phone} onChange={e => set('phone', e.target.value)} />
           </div>
-          <div className="ios-row">
-            <Select label="Kategori" value={form.category} onValueChange={v => set('category', v)} options={categories.map(c => ({ value: c, label: c }))} />
+          <div className={`ios-row ${styles.selectRow}`}>
+            <Select row label="Kategori" placeholder="Pilih kategori" value={form.category}
+              onValueChange={v => set('category', v)} options={categories.map(c => ({ value: c, label: c }))} />
           </div>
-          {sessions.length > 0 && (
-            <div className="ios-row">
-              <Select label="Sesi" value={form.session} onValueChange={v => set('session', v)} options={sessions.map(s => ({ value: s, label: s }))} />
-            </div>
-          )}
-          <div className="ios-row ios-row-stepper">
-            <span className="ios-row-label" id={`${fieldId}-pax`}>Kapasitas undangan</span>
-            <div data-beui className="ios-stepper-scale">
-              <AdaptiveStepper
-                value={form.maxPax}
-                min={1}
-                max={50}
-                onValueChange={v => set('maxPax', v)}
-                aria-labelledby={`${fieldId}-pax`}
-              >
-                <AdaptiveStepperDecrement />
-                <AdaptiveStepperValue />
-                <AdaptiveStepperIncrement />
-              </AdaptiveStepper>
-            </div>
-          </div>
+          {sessions.length > 0 && <div className={`ios-row ${styles.selectRow}`}>
+            <Select row label="Sesi" placeholder="Pilih sesi" value={form.session}
+              onValueChange={v => set('session', v)} options={sessions.map(s => ({ value: s, label: s }))} />
+          </div>}
         </div>
       </section>
 
-      <section className="ios-group">
+      <section className="ios-group" aria-label="Jenis dan kapasitas undangan">
         <div className="ios-group-body">
           <div className="ios-row ios-row-stack">
             <fieldset className="ios-segment-field">
@@ -208,11 +186,28 @@ export function GuestSheetBody({ guest, categories, sessions, onSave, onCopyLink
               </div>
             </fieldset>
           </div>
+          <div className={`ios-row ${styles.capacity}`}>
+            <span className={styles.capacityLabel} id={`${fieldId}-pax`}>Kapasitas undangan</span>
+            <div data-beui className={styles.capacityControl}>
+              <AdaptiveStepper
+                value={form.maxPax}
+                min={1}
+                max={50}
+                onValueChange={v => set('maxPax', v)}
+                aria-labelledby={`${fieldId}-pax`}
+              >
+                <AdaptiveStepperDecrement />
+                <AdaptiveStepperValue />
+                <AdaptiveStepperIncrement />
+              </AdaptiveStepper>
+            </div>
+          </div>
         </div>
       </section>
 
       {guest && (
-        <section className="ios-group" aria-label="Status undangan">
+        <section className="ios-group" aria-labelledby={`${fieldId}-attendance`}>
+          <h3 className="ios-section-title" id={`${fieldId}-attendance`}>Status dan kehadiran</h3>
           <div className="ios-group-body">
             <div className="ios-row ios-row-stack">
               <div className="w-full">
@@ -236,16 +231,6 @@ export function GuestSheetBody({ guest, categories, sessions, onSave, onCopyLink
                 onCheckedChange={changeSent}
               />
             </div>
-          </div>
-          {isPrint && (
-            <p className="ios-group-note">Undangan cetak otomatis tercatat terkirim dan hadir.</p>
-          )}
-        </section>
-      )}
-
-      {guest && (
-        <section className="ios-group" aria-label="Kehadiran tamu">
-          <div className="ios-group-body">
             <div className="ios-row">
               <span className="ios-row-label" id={`${fieldId}-checkin`}>Sudah check-in</span>
               <Switch
@@ -255,37 +240,26 @@ export function GuestSheetBody({ guest, categories, sessions, onSave, onCopyLink
               />
             </div>
           </div>
+          {isPrint && (
+            <p className="ios-group-note">Undangan cetak otomatis tercatat terkirim dan hadir.</p>
+          )}
         </section>
       )}
 
-      {guest && onCopyLink && (
-        <section className="ios-group" aria-label="Tautan undangan">
+      {guest && (onCopyLink || onDelete) && (
+        <section className="ios-group" aria-labelledby={`${fieldId}-actions`}>
+          <h3 className="ios-section-title" id={`${fieldId}-actions`}>Tindakan</h3>
           <div className="ios-group-body">
-            <button type="button" className="ios-action" onClick={onCopyLink}>
-              <Copy size={17} strokeWidth={1.9} aria-hidden />
-              Salin tautan undangan
-            </button>
+            {onCopyLink && <button type="button" className={`ios-action ${styles.action}`} onClick={onCopyLink}>
+              <Copy size={17} strokeWidth={1.9} aria-hidden /> Salin tautan undangan
+            </button>}
+            {onDelete && <button type="button" className={`ios-action is-destructive ${styles.action}`} onClick={onDelete}>
+              <Trash2 size={17} strokeWidth={1.9} aria-hidden /> Hapus tamu
+            </button>}
           </div>
         </section>
       )}
 
-      {guest && onDelete && (
-        <section className="ios-group" aria-label="Hapus tamu">
-          <div className="ios-group-body">
-            <button type="button" className="ios-action is-destructive" onClick={onDelete}>
-              <Trash2 size={17} strokeWidth={1.9} aria-hidden />
-              Hapus tamu
-            </button>
-          </div>
-        </section>
-      )}
-
-      <div className="ios-form-save">
-        {error && <p role="alert" className="form-error">{error}</p>}
-        <Button type="submit" variant="accent" size="xl" fullWidth loading={busy}>
-          {guest ? 'Simpan perubahan' : 'Tambah tamu'}
-        </Button>
-      </div>
-    </form>
+    </BottomSheetForm>
   )
 }

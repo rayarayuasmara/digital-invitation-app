@@ -17,17 +17,8 @@ body {
 
 /* Global focus-visible for keyboard navigation */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: var(--rr-focus-width) solid var(--accent);
+  outline-offset: var(--rr-focus-offset);
 }
 
 h1 {

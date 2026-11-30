@@ -32,12 +32,14 @@
   will-change: transform;
 }
 
+/* Light mode uses the dashboard canvas, not a pure-white sheet, so the sheet reads as part of the page. */
+:global(:root[data-theme="light"]) .sheet { background: var(--bg-app); }
+
 /* The whole header is the handle, so a drag can start anywhere above the content. */
 .header { position: relative; flex: none; padding: var(--space-2) var(--space-5) var(--space-4); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .sheet[data-dragging] .header { cursor: grabbing; }
-/* A hairline appears only once the content scrolls under the header. */
-.header::after { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; background: var(--border); content: ""; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
-.sheet[data-scrolled] .header::after { opacity: 1; }
+/* The header closes with a hairline, so it reads as a divider from the content below. */
+.header::after { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; background: var(--border); content: ""; }
 
 .grabber { display: flex; width: 3.5rem; height: 1.25rem; align-items: center; justify-content: center; margin: 0 auto var(--space-1); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; cursor: inherit; -webkit-tap-highlight-color: transparent; }
 .grabberBar { width: 2.25rem; height: 5px; border-radius: var(--radius-pill); background: var(--border-strong); transition: background-color var(--duration-fast) var(--ease-standard); }
@@ -54,7 +56,7 @@
 .close:active { color: var(--foreground); }
 
 /* The content scrolls only at the tallest detent; below it, a drag or scroll opens the sheet first. */
-.body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-1) var(--space-5) var(--space-6); overscroll-behavior: contain; scrollbar-width: thin; touch-action: pan-y; font-size: var(--text-sm); line-height: var(--leading-body); }
+.body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-5) var(--space-5) var(--space-6); overscroll-behavior: contain; scrollbar-width: thin; touch-action: pan-y; font-size: var(--text-sm); line-height: var(--leading-body); }
 .sheet:not([data-expanded]) .body { overflow: hidden; touch-action: none; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -65,5 +67,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .header::after, .grabberBar, .close { transition: none; }
+  .grabberBar, .close { transition: none; }
 }

@@ -140,6 +140,20 @@
 
 .page[data-compact] .footer { position: static; }
 
+html:has(.formPage) {
+  scroll-padding-block: calc(var(--page-bar-h, 64px) + var(--space-4)) calc(112px + var(--safe-bottom));
+}
+
+/* Keep review notes and the final action in the same scroll flow on small screens. */
+@media (max-width: 40rem), (max-height: 34rem) {
+  .footer[data-review] { position: static; }
+}
+
+@media (max-height: 34rem) {
+  .formPage .footer, .formPage .chrome { position: static; }
+  html:has(.formPage) { scroll-padding-block: var(--space-4); }
+}
+
 @media (pointer: coarse) {
   .form:has(input:focus) .footer { position: static; }
 }
@@ -166,7 +180,7 @@
   margin-inline: 0;
 }
 
-.introCta { width: 100%; }
+.introCta { width: 100%; display: grid; gap: var(--space-2); }
 .introCta > .primary { min-height: var(--space-12); }
 .heading {
   display: grid;
@@ -520,6 +534,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+@media (max-width: 23rem) {
+  .planGrid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .paidPlanContent {

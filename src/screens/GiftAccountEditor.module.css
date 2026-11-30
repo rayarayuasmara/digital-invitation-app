@@ -1,0 +1,9 @@
+.confirmRow {
+  padding-inline: var(--space-3);
+}
+
+.state {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}

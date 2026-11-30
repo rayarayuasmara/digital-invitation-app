@@ -6,7 +6,7 @@
   /* Type */
   --font-sans: var(--type-font-family-body);
   --font-mono: var(--type-font-family-number);
-  --font-body: var(--type-font-family-body);
+  --font-body: var(--rr-interface-font);
   --font-display: var(--type-font-family-headings);
   --font-number: var(--type-font-family-number);
 
@@ -89,7 +89,7 @@
   --surface-muted: var(--color-neutral-50);
   --foreground: var(--color-text-heading-black);
   --text-secondary: var(--color-text-body-gray);
-  --text-muted: var(--color-neutral-300);
+  --text-muted: var(--color-neutral-400);
   --border: var(--color-neutral-50);
   --border-subtle: var(--color-neutral-50);
   --border-strong: var(--color-neutral-200);
@@ -114,8 +114,8 @@
   --red-bg: var(--color-red-100);
 
   /* Brand: the monogram blue, and a lighter ink of it for icons on dark surfaces. */
-  --brand: var(--color-blue-500);
-  --brand-ink: var(--color-blue-500);
+  --brand: var(--rr-action);
+  --brand-ink: var(--rr-action);
 
   /* Solid status fills for dots and badges; the glyph on top stays white in both themes. */
   --success-solid: var(--color-green-600);
@@ -123,9 +123,9 @@
   --warning-solid: var(--color-yellow-600);
   --on-solid: var(--color-text-body-white);
 
-  --success: var(--color-text-success-default);
-  --warning: var(--color-text-warning-default);
-  --danger: var(--color-text-error-default);
+  --success: var(--green-ink);
+  --warning: var(--color-yellow-800);
+  --danger: var(--red-ink);
   --info: var(--color-text-information-default);
 
   /* Elevation and glass, mixed from the palette instead of raw greys. */
@@ -194,6 +194,7 @@
   --green-bg: color-mix(in oklab, var(--color-green-500) 16%, transparent);
   --red-ink: var(--color-red-300);
   --red-bg: color-mix(in oklab, var(--color-red-500) 16%, transparent);
+  --warning: var(--color-yellow-300);
 
   --brand-ink: var(--color-blue-300);
 

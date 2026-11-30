@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronRight, LogOut, Mail, Pencil, Sparkles, Trash2, Users } from 'lucide-react'
+import { planName } from '@/lib/plans'
+import { ChevronRight, Copy, LogOut, Mail, Pencil, ScanLine, Sparkles, Trash2, Users } from 'lucide-react'
 import { Badge } from '@/components/arc/badge/badge'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog'
+import { Input } from '@/components/arc/input/input'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { useAuth } from '@/lib/auth'
 import { deleteEvent } from '@/lib/dashboard'
 import type { DashboardData } from '@/lib/dashboard'
+import { saveStaffScannerCode } from '@/lib/scanner'
 import { getSupabase } from '@/lib/supabase'
 import { readThemeMode, setThemeMode, subscribeThemeMode } from '@/lib/theme'
 import { initialsName } from '@/lib/text'
@@ -20,6 +23,7 @@ type Props = {
   notify: (message: string) => void
   onClose: () => void
   onOpenInvitation?: () => void
+  onScannerCodeChanged?: (eventId: string, code: string) => void
   /** Reload the dashboard after the event is deleted, so onboarding can show again. */
   onEventDeleted?: () => void
 }
@@ -31,12 +35,15 @@ const themeOptions: { value: ThemeMode; label: string }[] = [
 ]
 
 /** Account details, opened from the avatar in any tab header. */
-export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOpenInvitation }: Props) {
+export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOpenInvitation, onScannerCodeChanged }: Props) {
   const { signOut } = useAuth()
   const { client, stats } = data
   const [sending, setSending] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmRotate, setConfirmRotate] = useState(false)
+  const [savingScanner, setSavingScanner] = useState(false)
+  const [manualScannerLink, setManualScannerLink] = useState<{ code: string; url: string } | null>(null)
   const [theme, setTheme] = useState<ThemeMode>(() => readThemeMode())
 
   useEffect(() => subscribeThemeMode(() => setTheme(readThemeMode())), [])
@@ -56,13 +63,16 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
     notify(error ? 'Gagal mengirim tautan. Coba lagi.' : 'Tautan ubah password sudah dikirim ke email Anda.')
   }, [client.email, notify])
 
-  const isPro = client.tier === 'pro'
-  const tierLabel = isPro ? 'Pro' : 'Gratis'
-  const quota = Math.max(0, stats.max_quota)
-  const used = Math.min(stats.total_guests, quota)
+  const tier = stats?.tier || client.tier
+  const tierLabel = planName(tier)
+  const paidTier = Boolean(tierLabel) && tier !== 'free'
+  const event = data.event
+  const quota = stats?.max_quota
+  const showQuota = Boolean(event) && Number.isFinite(quota) && quota > 0
+  const total = stats?.total_guests
+  const used = showQuota && Number.isFinite(total) ? Math.min(Math.max(0, total), quota) : 0
   const percent = quota > 0 ? Math.round((used / quota) * 100) : 0
 
-  const event = data.event
   const removeEvent = async () => {
     if (!event || deleting) return
     setDeleting(true)
@@ -76,6 +86,35 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
       notify(error instanceof Error ? error.message : 'Acara belum bisa dihapus. Coba lagi.')
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const saveScannerCode = async (rotate: boolean) => {
+    if (!event || !onScannerCodeChanged || savingScanner) return
+    setSavingScanner(true)
+    try {
+      const code = await saveStaffScannerCode(event.id, rotate)
+      onScannerCodeChanged(event.id, code)
+      setConfirmRotate(false)
+      notify(rotate ? 'Kode petugas sudah diganti.' : 'Kode petugas siap dibagikan.')
+    } catch {
+      notify('Kode petugas belum bisa disimpan. Coba lagi.')
+    } finally {
+      setSavingScanner(false)
+    }
+  }
+
+  const copyScannerLink = async () => {
+    const code = event?.scanner_code
+    if (!code) return
+    const url = new URL('/scanner', window.location.origin)
+    url.hash = new URLSearchParams({ code }).toString()
+    try {
+      await navigator.clipboard.writeText(url.href)
+      setManualScannerLink(null)
+      notify('Tautan petugas disalin.')
+    } catch {
+      setManualScannerLink({ code, url: url.href })
     }
   }
 
@@ -93,9 +132,9 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
               <h2 className="account-name">{client.name}</h2>
               <p className="account-email">{client.email}</p>
             </div>
-            <Badge className="account-tier" size="sm" pill tone={isPro ? 'info' : 'neutral'} icon={isPro ? <Sparkles size={12} aria-hidden /> : undefined}>
+            {tierLabel && <Badge className="account-tier" size="sm" pill tone={paidTier ? 'info' : 'neutral'} icon={paidTier ? <Sparkles size={12} aria-hidden /> : undefined}>
               Paket {tierLabel}
-            </Badge>
+            </Badge>}
           </div>
 
           <section aria-labelledby="account-package-title">
@@ -106,9 +145,11 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
                 <span className="account-row-main">
                   <span className="account-row-line">
                     <span className="account-row-label">Kuota tamu</span>
-                    <span className="account-row-value">{used.toLocaleString('id-ID')} / {quota.toLocaleString('id-ID')}</span>
+                    <span className="account-row-value">{showQuota
+                      ? `${used.toLocaleString('id-ID')} / ${quota.toLocaleString('id-ID')}`
+                      : event ? 'Belum tersedia' : 'Belum ada acara'}</span>
                   </span>
-                  <span
+                  {showQuota && <span
                     className="account-meter"
                     role="progressbar"
                     aria-label="Kuota tamu terpakai"
@@ -117,7 +158,7 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
                     aria-valuenow={used}
                   >
                     <span className="account-meter-fill" style={{ width: `${Math.max(percent, used > 0 ? 3 : 0)}%` }} />
-                  </span>
+                  </span>}
                 </span>
               </div>
             </div>
@@ -142,6 +183,39 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
               </button>
             </div>
           </section>
+
+          {event && onScannerCodeChanged && (
+            <section aria-labelledby="account-scanner-title">
+              <h3 className="account-section" id="account-scanner-title">Akses pemindai tamu</h3>
+              <div className="account-group">
+                {event.scanner_code ? <>
+                  <div className="account-row">
+                    <span className="account-row-icon" aria-hidden><ScanLine size={16} /></span>
+                    <span className="account-row-label">Kode petugas: <code>{event.scanner_code}</code></span>
+                  </div>
+                  <button type="button" className="account-row account-row-action" onClick={copyScannerLink}>
+                    <span className="account-row-icon" aria-hidden><Copy size={16} /></span>
+                    <span className="account-row-label">Salin tautan petugas</span>
+                  </button>
+                  {manualScannerLink?.code === event.scanner_code && (
+                    <div className="account-row">
+                      <Input label="Salin tautan secara manual" fieldClassName="account-row-main" readOnly
+                        value={manualScannerLink.url} onFocus={e => e.currentTarget.select()} />
+                    </div>
+                  )}
+                  <button type="button" className="account-row account-row-action" onClick={() => setConfirmRotate(true)} disabled={savingScanner}>
+                    <span className="account-row-icon" aria-hidden><ScanLine size={16} /></span>
+                    <span className="account-row-label">Ganti kode petugas</span>
+                  </button>
+                </> : (
+                  <button type="button" className="account-row account-row-action" onClick={() => void saveScannerCode(false)} disabled={savingScanner}>
+                    <span className="account-row-icon" aria-hidden><ScanLine size={16} /></span>
+                    <span className="account-row-label">{savingScanner ? 'Menyiapkan…' : 'Buat kode petugas'}</span>
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
 
           {event && (
             <section aria-labelledby="account-event-title">
@@ -168,6 +242,21 @@ export function AccountSheet({ open, data, notify, onClose, onEventDeleted, onOp
           )}
         </div>
       </BottomSheet>
+
+      <Dialog open={confirmRotate} onOpenChange={next => { if (!next && !savingScanner) setConfirmRotate(false) }}>
+        {event?.scanner_code && (
+          <DialogContent title="Ganti kode petugas?" description="Tautan dan kode lama akan berhenti berfungsi. Bagikan tautan baru kepada petugas.">
+            <div className="dialog-actions">
+              <Button type="button" variant="accent" size="xl" fullWidth loading={savingScanner} onClick={() => void saveScannerCode(true)}>
+                Ganti kode
+              </Button>
+              <Button type="button" variant="accentOutline" size="xl" fullWidth disabled={savingScanner} onClick={() => setConfirmRotate(false)}>
+                Batal
+              </Button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
 
       <Dialog open={confirmDelete} onOpenChange={next => { if (!next && !deleting) setConfirmDelete(false) }}>
         {event && (

@@ -10,6 +10,53 @@
   overflow-wrap: anywhere;
 }
 
+.dateRow {
+  padding-inline-end: 0;
+}
+
+.dateRow .dateInput[type='date'] {
+  position: relative;
+  padding-inline-end: calc(var(--space-4) + var(--space-6));
+  text-align: end;
+}
+
+.dateInput::-webkit-date-and-time-value {
+  min-height: 1lh;
+  margin: 0;
+  text-align: end;
+}
+
+.dateInput::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: var(--control-height-md);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dateIcon {
+  position: absolute;
+  inset-inline-end: var(--space-4);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.venueField {
+  --ios-field-padding: var(--space-3) 0;
+}
+
+.venueField textarea {
+  field-sizing: content;
+  resize: vertical;
+  font-family: inherit;
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
 .sessionRow {
   position: relative;
   display: flex;
@@ -114,7 +161,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-inline: var(--space-3);
+  margin-inline: var(--ios-section-inset);
 }
 
 .mapsNote :global(.ios-group-note) {

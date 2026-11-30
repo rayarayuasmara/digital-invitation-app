@@ -41,6 +41,7 @@ export type DashboardEvent = {
   scanner_code: string | null
   preview_token: string | null
   published_at?: string | null
+  effective_expires_at?: string | null
   wa_templates: Templates | null
   wishes_seen_at: string | null
 }
@@ -51,6 +52,10 @@ export type DashboardData = {
   stats: Stats
   categories: CategoryStat[]
   guests: Guest[]
+}
+
+export function isInvitationExpired(event: DashboardEvent | null, now = Date.now()) {
+  return Boolean(event?.published_at) && now > Date.parse(event?.effective_expires_at ?? '')
 }
 
 export type EventDetailsUpdate = {

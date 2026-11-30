@@ -1,26 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { BadgeCheck, ChartPie, CircleArrowRight, MailQuestion, Tag, UsersRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { BadgeCheck, ChartPie, CircleArrowRight, MailX, Tag, UsersRound } from 'lucide-react'
 import { InvitationAvatar } from '@/components/InvitationAvatar'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Badge } from '@/components/arc/badge/badge'
-import { Button } from '@/components/arc/button/button'
+import { Button, ButtonLink } from '@/components/arc/button/button'
 import type { BadgeTone } from '@/components/arc/badge/badge'
 import { Card } from '@/components/arc/card'
 import { Gauge } from '@/components/arc/gauge/gauge'
-import { Countdown } from '@/components/arc/countdown/countdown'
 import { ExpandableCard } from '@/components/arc/expandable-card/expandable-card'
 import { UsageMeter } from '@/components/arc/usage-meter/usage-meter'
-import {
-  DonutChart,
-  DonutChartCenter,
-  DonutChartLegend,
-  DonutChartPlot,
-} from '@/components/charts/donut-chart'
+import { DonutChart, DonutChartCenter, DonutChartLegend, DonutChartPlot } from '@/components/charts/donut-chart'
 import { DigitSwap } from '@/components/motion/digit-swap'
 import { PageHeader } from '@/components/PageHeader'
-import type { DashboardData } from '@/lib/dashboard'
+import { isInvitationExpired, type DashboardData } from '@/lib/dashboard'
+import { statusLabels } from '@/lib/guest-status'
+import { confirmedHeadcount } from '@/lib/guests'
+import { planName } from '@/lib/plans'
 import { timeAgo } from '@/lib/notifications'
-import { matches, statusLabels, type GuestStatus } from '@/screens/guests/guest-helpers'
+import { matches, type GuestStatus } from '@/screens/guests/guest-helpers'
 
 type Props = {
   data: DashboardData
@@ -28,90 +25,39 @@ type Props = {
   onOpenGuests: (status: GuestStatus) => void
   onOpenInvitation: () => void
   onOpenAccount: () => void
-  onAddFirstGuest?: () => void
+  onAddFirstGuest: () => void
+  onOpenScanner?: () => void
 }
 
-
-const historyLabel: Record<string, string> = { checkin: 'Check-in', hadir: 'Hadir', absen: 'Absen' }
+const historyLabel = { checkin: statusLabels.check_in, hadir: statusLabels.hadir, absen: statusLabels.tidak_hadir }
 const historyTone: Record<string, BadgeTone> = { checkin: 'info', hadir: 'success', absen: 'danger' }
+const eventTimeZone = 'Asia/Jakarta'
+const calendarDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: eventTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+})
+const numberFormat = new Intl.NumberFormat('id-ID')
 
-function formatDate(value: string | null) {
-  if (!value) return '-'
+function formatDate(value: number) {
   return new Date(value).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'Asia/Jakarta',
+    timeZone: eventTimeZone,
   })
 }
 
-/** beUI donut: how guest RSVP replies split between attending, absent and pending. */
-function RsvpComposition({ hadir, absen, pending }: { hadir: number; absen: number; pending: number }) {
-  const [hovered, setHovered] = useState<string | null>(null)
-  const [pinned, setPinned] = useState<string | null>(null)
-  const wrap = useRef<HTMLDivElement>(null)
-  const segments = [
-    { id: 'hadir', name: 'Hadir', value: hadir, color: 'var(--rsvp-hadir)' },
-    { id: 'tidak', name: 'Absen', value: absen, color: 'var(--rsvp-tidak)' },
-    { id: 'pending', name: statusLabels.pending, value: pending, color: 'var(--rsvp-pending)' },
-  ]
-
-  // Tapping anywhere outside the legend clears the pinned segment.
-  useEffect(() => {
-    if (!pinned) return
-    const onPointerDown = (event: PointerEvent) => {
-      const legend = wrap.current?.querySelector('.home-total-legend')
-      if (!legend || !legend.contains(event.target as Node)) setPinned(null)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [pinned])
-
-  return (
-    <div ref={wrap} className={`home-total-chart${pinned ? ' is-pinned' : ''}`} data-beui>
-      <DonutChart
-        segments={segments}
-        label="Status RSVP tamu"
-        labels={{ label: 'Status RSVP tamu', total: 'RSVP' }}
-        thickness={18}
-        gap={2}
-        activeId={hovered ?? pinned}
-        onActiveChange={setHovered}
-        onSelect={id => setPinned(current => (current === id ? null : id))}
-        selectedId={pinned}
-      >
-        <DonutChartPlot className="home-total-plot">
-          <DonutChartCenter className="home-total-center" totalLabel="RSVP">
-            {(segment, total) => (
-              <>
-                <span className="home-total-value">{(segment?.value ?? total).toLocaleString('id-ID')}</span>
-                <span className="home-total-caption">{segment ? segment.name : 'Undangan'}</span>
-              </>
-            )}
-          </DonutChartCenter>
-        </DonutChartPlot>
-        <DonutChartLegend
-          className="home-total-legend"
-          renderValue={segment => (
-            <>
-              <span className="home-legend-pct">
-                {(segment.share * 100).toLocaleString('id-ID', { maximumFractionDigits: 0 })}%
-              </span>
-              <span className="home-legend-total">{segment.value.toLocaleString('id-ID')}</span>
-            </>
-          )}
-        />
-      </DonutChart>
-    </div>
-  )
+function calendarDay(value: number) {
+  return Date.parse(calendarDate.format(value))
 }
+
+type RsvpKey = 'hadir' | 'absen' | 'pending'
 
 type HistoryItem = {
   id: string
   kind: 'checkin' | 'hadir' | 'absen'
   at: string
   name: string
-  pax: number
+  confirmed: number | null
   invitation_type: 'digital' | 'cetak'
 }
 
@@ -125,7 +71,7 @@ function HistoryList({ items }: { items: HistoryItem[] }) {
             <p className="home-history-name">{item.name}</p>
             <div className="home-history-meta">
               <Badge size="sm" pill tone={historyTone[item.kind]}>{historyLabel[item.kind]}</Badge>
-              <Badge size="sm" pill>{item.pax} pax</Badge>
+              {item.confirmed !== null && <Badge size="sm" pill>{numberFormat.format(item.confirmed)} orang</Badge>}
             </div>
           </div>
           <time className="home-history-time" dateTime={item.at}>{timeAgo(item.at)}</time>
@@ -135,10 +81,21 @@ function HistoryList({ items }: { items: HistoryItem[] }) {
   )
 }
 
-export function HomePage({ data, onOpenGuests, onOpenInvitation, onOpenAccount, onAddFirstGuest }: Props) {
+export function HomePage({ data, onOpenGuests, onOpenInvitation, onOpenAccount, onAddFirstGuest, onOpenScanner }: Props) {
   const { event, stats, guests, categories } = data
   const total = stats.total_guests
-
+  const [now, setNow] = useState(Date.now)
+  const [rsvpPinned, setRsvpPinned] = useState<string | null>(null)
+  const [rsvpHover, setRsvpHover] = useState<string | null>(null)
+  useEffect(() => {
+    const update = () => setNow(Date.now())
+    const timer = window.setInterval(update, 60_000)
+    window.addEventListener('focus', update)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', update)
+    }
+  }, [])
 
   /** Every RSVP reply and check-in, newest first, for the history list. */
   const history = useMemo(() => {
@@ -151,7 +108,7 @@ export function HomePage({ data, onOpenGuests, onOpenInvitation, onOpenAccount, 
           kind: attending ? 'hadir' : 'absen',
           at: g._rsvp_at,
           name: g.group_name,
-          pax: g.max_pax,
+          confirmed: confirmedHeadcount(g),
           invitation_type: g.invitation_type === 'cetak' ? 'cetak' : 'digital',
         })
       }
@@ -161,7 +118,7 @@ export function HomePage({ data, onOpenGuests, onOpenInvitation, onOpenAccount, 
           kind: 'checkin',
           at: g._checkin_at,
           name: g.group_name,
-          pax: g.max_pax,
+          confirmed: null,
           invitation_type: g.invitation_type === 'cetak' ? 'cetak' : 'digital',
         })
       }
@@ -189,140 +146,200 @@ export function HomePage({ data, onOpenGuests, onOpenInvitation, onOpenAccount, 
     .filter(s => s.time_text)
     .map(s => `${s.name} ${s.time_text}`)
     .join(' · ')
-  const tierLabel = (stats.tier || 'trial').replace(/^\w/, letter => letter.toUpperCase())
+  const tierLabel = planName(stats.tier || data.client.tier)
+  const attending = guests.filter(guest => matches(guest, 'hadir'))
+  const absent = guests.filter(guest => matches(guest, 'tidak_hadir')).length
+  const responded = attending.length + absent
   const waitingForRsvp = guests.filter(guest => matches(guest, 'pending')).length
-  const hasRsvpStats = [stats.hadir, stats.absen, stats.hadir_pax, waitingForRsvp].some(value => value > 0)
+  const notMarked = guests.filter(guest => matches(guest, 'belum_terkirim')).length
+  const checkedIn = guests.filter(guest => matches(guest, 'check_in')).length
+  const missingHeadcount = attending.some(guest => confirmedHeadcount(guest) === null)
+  const confirmed = attending.reduce((sum, guest) => sum + (confirmedHeadcount(guest) ?? 0), 0)
+  const rsvpSegments: { id: RsvpKey; name: string; value: number; color: string }[] = [
+    { id: 'hadir', name: statusLabels.hadir, value: attending.length, color: 'var(--rsvp-hadir)' },
+    { id: 'absen', name: statusLabels.tidak_hadir, value: absent, color: 'var(--rsvp-tidak)' },
+    { id: 'pending', name: statusLabels.pending, value: waitingForRsvp, color: 'var(--rsvp-pending)' },
+  ]
   const quotaFree = Math.max(0, stats.max_quota - total)
-  const publishedAt = event?.published_at
-  const eventDate = event?.event_date && Number.isFinite(Date.parse(event.event_date)) ? event.event_date : null
+  const published = Boolean(event?.published_at)
+  const expired = isInvitationExpired(event, now)
+  const eventDate = Date.parse(event?.event_date ?? '')
+  const hasDate = Number.isFinite(eventDate)
+  const daysUntil = hasDate ? (calendarDay(eventDate) - calendarDay(now)) / 86_400_000 : null
+  const isEventDay = daysUntil === 0
+  const datePassed = daysUntil !== null && daysUntil < 0
+  const approaching = daysUntil !== null && daysUntil > 0 && daysUntil <= 7
+  const dateStatus = isEventDay ? 'Hari ini' : datePassed ? 'Tanggal acara telah lewat' :
+    daysUntil === null ? null : `${numberFormat.format(daysUntil)} hari lagi`
+
+  const primaryAction = (() => {
+    if (isEventDay && total > 0 && onOpenScanner) return {
+      label: event?.scanner_code ? 'Buka pemindai tamu' : 'Siapkan pemindai tamu',
+      run: onOpenScanner,
+    }
+    if (datePassed || (isEventDay && total > 0)) return {
+      label: checkedIn ? 'Lihat daftar check-in' : 'Lihat daftar tamu',
+      run: () => onOpenGuests(checkedIn ? 'check_in' : 'semua'),
+    }
+    if (expired) return { label: 'Tinjau undangan', run: onOpenInvitation }
+    if (!total && quotaFree > 0) return { label: 'Tambah tamu pertama', run: onAddFirstGuest }
+    if (!published) return { label: 'Siapkan publikasi', run: onOpenInvitation }
+    if (approaching && waitingForRsvp) return { label: 'Tinjau RSVP', run: () => onOpenGuests('pending') }
+    if (notMarked) return { label: 'Lanjutkan pembagian undangan', run: () => onOpenGuests('belum_terkirim') }
+    if (waitingForRsvp) return { label: 'Tinjau RSVP', run: () => onOpenGuests('pending') }
+    if (approaching && onOpenScanner) return { label: 'Siapkan pemindai tamu', run: onOpenScanner }
+    if (attending.length) return { label: 'Lihat yang mengonfirmasi hadir', run: () => onOpenGuests('hadir') }
+    return { label: 'Lihat daftar tamu', run: () => onOpenGuests('semua') }
+  })()
 
   return (
     <div className="home-page">
-      <PageHeader title="Beranda" account={{ name: data.client.name, onOpen: onOpenAccount }} />
+      <PageHeader title="Beranda" subtitle={<p className="page-sub">Ringkasan acara</p>}
+        account={{ name: data.client.name, onOpen: onOpenAccount }} />
 
       <div className="home-stack">
         {/* Hero: who the day is for, plus the two facts a host checks most. */}
         <Card variant="default" padding="md" className="home-hero">
-          <div className="home-hero-top">
-            <div className="home-hero-copy">
-              <p className="home-hero-halo">Hari Berbahagia</p>
-              <h2 className="home-hero-title">{coupleName}</h2>
+          <div className="home-hero-layout">
+            <div className="home-hero-top">
+              <div className="home-hero-copy">
+                <p className="home-hero-halo">Hari Berbahagia</p>
+                <h2 className="home-hero-title">{coupleName}</h2>
+              </div>
+              <Badge size="md" pill tone={expired ? 'warning' : published ? 'success' : 'neutral'}>
+                {expired ? 'Masa aktif berakhir' : published ? 'Live' : 'Undangan draf'}
+              </Badge>
             </div>
-            <Badge size="md" pill tone={publishedAt ? 'success' : 'neutral'}>{publishedAt ? 'Live' : 'Draf'}</Badge>
-          </div>
-          <div className="home-event-info">
-            <ExpandableCard
-              className="home-event-card"
-              title="Tanggal"
-              description={eventDate ? formatDate(eventDate) : 'Belum diatur'}
-            >
-              <dl className="home-event-details">
-                {sessionText && (
+            <div className="home-event-info">
+              <ExpandableCard
+                className="home-event-card"
+                title={hasDate ? formatDate(eventDate) : 'Tanggal belum diatur'}
+                description={dateStatus ?? 'Detail acara'}
+              >
+                <dl className="home-event-details">
+                  {sessionText && (
+                    <div>
+                      <dt>Waktu</dt>
+                      <dd>{sessionText}</dd>
+                    </div>
+                  )}
                   <div>
-                    <dt>Waktu</dt>
-                    <dd>{sessionText}</dd>
+                    <dt>Lokasi</dt>
+                    <dd>{event?.location || '-'}</dd>
                   </div>
-                )}
-                <div>
-                  <dt>Lokasi</dt>
-                  <dd>{event?.location || '-'}</dd>
-                </div>
-              </dl>
-            </ExpandableCard>
-          </div>
+                </dl>
+              </ExpandableCard>
+            </div>
 
-          {eventDate && <div className="home-hero-countdown">
-            <Countdown
-              target={eventDate}
-              timeZone="Asia/Jakarta"
-              variant="large"
-              label="Menuju hari H"
-              completeLabel="Hari acara telah tiba"
-              units={['days', 'hours', 'minutes', 'seconds']}
-            />
-          </div>}
-          {(!publishedAt || previewUrl) && (
             <div className="home-hero-actions">
-              {!publishedAt && <Button type="button" variant="accent" size="md" fullWidth onClick={onOpenInvitation}>Siapkan publikasi</Button>}
+              <Button type="button" variant="accent" size="md" fullWidth onClick={primaryAction.run}>{primaryAction.label}</Button>
               {previewUrl && (
-                <a className="home-hero-preview" href={previewUrl} target="_blank" rel="noopener noreferrer">
+                <ButtonLink variant="secondary" size="md" fullWidth href={previewUrl} target="_blank" rel="noopener noreferrer">
                   <span>Pratinjau undangan<span className="sr-only"> (tab baru)</span></span>
-                </a>
+                </ButtonLink>
               )}
             </div>
-          )}
+          </div>
         </Card>
 
-        {onAddFirstGuest && (
-          <Button type="button" variant="accent" size="xl" fullWidth onClick={onAddFirstGuest}>Tambah tamu pertama</Button>
-        )}
+        {total > 0 && (
+          <div className="home-stats">
+            <Card variant="default" padding="md" className="home-total" aria-labelledby="rsvp-title">
+              <div className="home-tile-head">
+                <h3 id="rsvp-title">Status RSVP</h3>
+                <ChartPie size={18} strokeWidth={1.75} aria-hidden />
+              </div>
+              <div className={`home-total-chart${rsvpPinned ? ' is-pinned' : ''}`}>
+                <DonutChart
+                  segments={rsvpSegments}
+                  label="Status RSVP tamu"
+                  activeId={rsvpHover ?? rsvpPinned}
+                  onActiveChange={setRsvpHover}
+                  selectedId={rsvpPinned}
+                  onSelect={id => setRsvpPinned(current => current === id ? null : id)}
+                  formatValue={value => `${numberFormat.format(value)} undangan`}
+                >
+                  <DonutChartPlot className="home-total-plot">
+                    <DonutChartCenter className="home-total-center">
+                      {(segment) => (
+                        <>
+                          <span className="home-total-value">{numberFormat.format(segment?.value ?? responded)}</span>
+                          <span className="home-total-caption">{segment?.name ?? 'Respons'}</span>
+                        </>
+                      )}
+                    </DonutChartCenter>
+                  </DonutChartPlot>
+                  <DonutChartLegend
+                    className="home-total-legend"
+                    renderValue={segment => (
+                      <>
+                        <span className="home-legend-pct">{Math.round(segment.share * 100)}%</span>
+                        <span className="home-legend-total">{numberFormat.format(segment.value)}</span>
+                      </>
+                    )}
+                  />
+                </DonutChart>
+              </div>
+            </Card>
 
-        {/* RSVP split and the invitation quota at a glance. */}
-        <div className={hasRsvpStats ? 'home-stats' : undefined} hidden={!hasRsvpStats}>
-          <Card variant="default" padding="md" className="home-total" aria-labelledby="rsvp-title">
-            <div className="home-tile-head">
-              <h3 id="rsvp-title">Status RSVP</h3>
-              <ChartPie size={18} strokeWidth={1.75} aria-hidden />
+            <div className="home-stats-side">
+              <Card variant="default" padding="md" className="home-invites" aria-labelledby="invites-title">
+                <div className="home-invites-head">
+                  <div className="home-tile-head">
+                    <h3 id="invites-title">Konfirmasi hadir</h3>
+                    <UsersRound size={20} strokeWidth={1.75} aria-hidden />
+                  </div>
+                  <div className="home-invites-body">
+                    <div className="home-invites-number">
+                      {missingHeadcount ? (
+                        <span className="home-invites-total">—</span>
+                      ) : (
+                        <DigitSwap className="home-invites-total" value={numberFormat.format(confirmed)} />
+                      )}
+                      {!missingHeadcount && <span className="home-invites-chip">orang</span>}
+                    </div>
+                    <p className="home-invites-caption">{missingHeadcount ? 'Data belum lengkap' : 'dari RSVP'}</p>
+                  </div>
+                </div>
+              </Card>
+
+              <Card
+                variant="default"
+                padding="md"
+                className="home-unshared"
+                onClick={() => onOpenGuests('belum_terkirim')}
+                ariaLabel="Lihat undangan yang belum dibagikan"
+              >
+                <div className="home-invites-head">
+                  <div className="home-tile-head">
+                    <h3>{statusLabels.belum_terkirim}</h3>
+                    <MailX size={20} strokeWidth={1.75} aria-hidden />
+                  </div>
+                  <div className="home-invites-body">
+                    <div className="home-invites-number">
+                      <DigitSwap className="home-invites-total" value={numberFormat.format(notMarked)} />
+                    </div>
+                    <p className="home-invites-caption">Undangan</p>
+                  </div>
+                </div>
+              </Card>
             </div>
-            <RsvpComposition hadir={stats.hadir} absen={stats.absen} pending={waitingForRsvp} />
-          </Card>
-
-          <div className="home-stats-side">
-            <Card variant="default" padding="md" className="home-invites" aria-labelledby="invites-title">
-              <div className="home-invites-head">
-                <div className="home-tile-head">
-                  <h3 id="invites-title">Konfirmasi hadir</h3>
-                  <UsersRound size={20} strokeWidth={1.75} aria-hidden />
-                </div>
-                <div className="home-invites-body">
-                  <div className="home-invites-number">
-                    <DigitSwap value={stats.hadir_pax} className="home-invites-total" />
-                    <span className="home-invites-chip">orang</span>
-                  </div>
-                  <p className="home-invites-caption">dari RSVP</p>
-                </div>
-              </div>
-            </Card>
-
-            <Card
-              variant="default"
-              padding="md"
-              className="home-rsvp-empty"
-              onClick={() => onOpenGuests('pending')}
-              ariaLabel="Lihat undangan yang menunggu RSVP"
-            >
-              <div className="home-invites-head">
-                <div className="home-tile-head">
-                  <h3>{statusLabels.pending}</h3>
-                  <MailQuestion size={20} strokeWidth={1.75} aria-hidden />
-                </div>
-                <div className="home-invites-body">
-                  <div className="home-invites-number">
-                    <DigitSwap value={waitingForRsvp} className="home-invites-total" />
-                  </div>
-                  <p className="home-invites-caption">Undangan</p>
-                </div>
-              </div>
-            </Card>
           </div>
-        </div>
-
+        )}
         {/* Plan quota, with the current package and an upgrade path. */}
         <Card variant="default" padding="md" className="home-quota-card" aria-labelledby="quota-card-title">
           <div className="home-quota-card-body">
             <div className="home-quota-card-copy">
-              <h3 id="quota-card-title">Kuota undangan</h3>
+              <h3 id="quota-card-title">Undangan dibuat</h3>
               <p className="home-quota-card-line">
-                <b>{quotaFree.toLocaleString('id-ID')}</b> tersisa
+                <b>{total.toLocaleString('id-ID')}</b>
               </p>
               <p className="home-quota-card-note">
-                {total.toLocaleString('id-ID')} dari {stats.max_quota.toLocaleString('id-ID')} terpakai
+                Sisa {quotaFree.toLocaleString('id-ID')} dari {stats.max_quota.toLocaleString('id-ID')} undangan
               </p>
-              <a className="home-quota-upgrade dashboard-inline-link"
-                href="https://wa.me/6281234567890?text=Halo%20RayaRayu%2C%20saya%20ingin%20upgrade%20paket%20undangan."
-                target="_blank" rel="noopener noreferrer">
-                Upgrade paket
-              </a>
+              <ButtonLink className="home-quota-upgrade" variant="secondary" size="sm" href="/#paket">
+                Lihat paket
+              </ButtonLink>
             </div>
             <div className="home-quota-card-side">
               <Gauge
@@ -331,14 +348,14 @@ export function HomePage({ data, onOpenGuests, onOpenInvitation, onOpenAccount, 
                 label="Kuota undangan"
                 detail={`${total.toLocaleString('id-ID')} dari ${stats.max_quota.toLocaleString('id-ID')}`}
               />
-              <Badge
+              {tierLabel && <Badge
                 size="md"
                 pill
                 className="home-tier-badge"
                 icon={<BadgeCheck size={14} strokeWidth={2} aria-hidden />}
               >
                 {tierLabel}
-              </Badge>
+              </Badge>}
             </div>
           </div>
         </Card>

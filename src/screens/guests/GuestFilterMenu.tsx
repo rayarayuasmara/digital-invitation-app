@@ -3,6 +3,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/motion/dropdown-menu'
 import { sortFields, typeOptions } from './guest-helpers'
@@ -65,7 +66,7 @@ export function GuestFilterMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="beui-menu guests-filter-menu fm-sheet">
           <div className="fm-scroll">
-            <section className="fm-section">
+            <div className="fm-section" role="group" aria-label="Urutan">
               <p className="fm-header">Urutan</p>
               <div className="fm-group">
                 {sortFields.map(option => {
@@ -87,9 +88,9 @@ export function GuestFilterMenu({
                   )
                 })}
               </div>
-            </section>
+            </div>
 
-            <section className="fm-section">
+            <div className="fm-section" role="group" aria-label="Kategori">
               <p className="fm-header">Kategori</p>
               <div className="fm-group">
                 {categoryOptions.map(option => (
@@ -103,9 +104,9 @@ export function GuestFilterMenu({
                   </DropdownMenuCheckboxItem>
                 ))}
               </div>
-            </section>
+            </div>
 
-            <section className="fm-section">
+            <div className="fm-section" role="group" aria-label="Jenis undangan">
               <p className="fm-header">Jenis undangan</p>
               <div className="fm-group">
                 {typeOptions.map(option => (
@@ -119,10 +120,10 @@ export function GuestFilterMenu({
                   </DropdownMenuCheckboxItem>
                 ))}
               </div>
-            </section>
+            </div>
 
             {sessionOptions.length > 0 && (
-              <section className="fm-section">
+              <div className="fm-section" role="group" aria-label="Sesi acara">
                 <p className="fm-header">Sesi acara</p>
                 <div className="fm-group">
                   {sessionOptions.map(option => (
@@ -136,16 +137,16 @@ export function GuestFilterMenu({
                     </DropdownMenuCheckboxItem>
                   ))}
                 </div>
-              </section>
+              </div>
             )}
           </div>
 
           {activeFilters > 0 && (
             <div className="fm-footer">
-              <button type="button" className="fm-btn fm-btn-reset" onClick={onReset}>
+              <DropdownMenuItem className="fm-row fm-btn-reset" onSelect={onReset}>
                 <RotateCcw size={15} aria-hidden />
                 Reset filter
-              </button>
+              </DropdownMenuItem>
             </div>
           )}
         </DropdownMenuContent>

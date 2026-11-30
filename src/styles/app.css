@@ -41,10 +41,14 @@ body {
 }
 
 @media (min-width: 768px) {
-  .app.app--guests {
+  .app.app--dashboard {
     --app-gutter: var(--space-6);
-    max-width: 896px;
+    max-width: 960px;
   }
+}
+
+html:has(.app--dashboard) {
+  scroll-padding-block: calc(var(--page-bar-h) + var(--space-3)) calc(96px + var(--safe-bottom));
 }
 
 /* Tab header. --p (0 at the top, 1 after 44px of scroll) is set by useCollapseProgress.
@@ -592,10 +596,14 @@ body[data-scroll-locked] .app-top-fade {
   gap: var(--space-2);
 }
 
+.scanner-dialog,
 .scanner-screen {
   position: fixed;
   inset: 0;
   z-index: 70;
+}
+
+.scanner-screen {
   overflow-y: auto;
   background: var(--bg-app);
 }
@@ -889,9 +897,12 @@ body[data-scroll-locked] .app-top-fade {
   padding: var(--space-4) 16px 12px;
 }
 
-.home-page {
+.home-page,
+.guests-page,
+.wishes-page {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
 }
 
 /* ---------- Beranda: event ticket, attendance tiles, history ---------- */
@@ -902,6 +913,31 @@ body[data-scroll-locked] .app-top-fade {
   gap: var(--space-4);
 }
 
+@media (min-width: 768px) {
+  .home-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .home-stack > * { min-width: 0; }
+  .home-stack > .home-hero,
+  .home-stack > .home-stats,
+  .home-stack > .home-categories,
+  .home-stack > button { grid-column: 1 / -1; }
+
+  .home-hero-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-6);
+  }
+
+  .home-hero-layout > .home-hero-top { grid-column: 1 / -1; }
+
+  .home-hero-layout > .home-event-info,
+  .home-hero-layout > .home-hero-actions { margin-top: 0; }
+}
+
 /* Hero */
 .home-stack .home-hero {
   padding: var(--space-5);
@@ -910,6 +946,7 @@ body[data-scroll-locked] .app-top-fade {
 
 .home-hero-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
@@ -1021,93 +1058,27 @@ body[data-scroll-locked] .app-top-fade {
 
 .home-hero-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  align-items: stretch;
+  align-content: start;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
 
-.home-hero-preview {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+.home-hero-actions > :is(button, a) {
+  padding-block: var(--space-2);
   text-align: center;
-  text-decoration: none;
-}
-
-.home-hero-preview:hover {
-  background: var(--surface-muted);
-  border-color: var(--accent);
-}
-
-.dashboard-inline-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-control);
-  color: var(--accent-strong);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.dashboard-inline-link:hover {
-  color: var(--ink);
+  white-space: normal;
 }
 
 .home-quota-upgrade {
   justify-self: start;
   align-self: flex-start;
   margin-top: var(--space-2);
-  padding-inline: var(--space-3);
-  background: var(--surface-muted);
-  text-decoration: none;
 }
 
-.dashboard-inline-link:focus-visible,
-.home-hero-preview:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.home-hero-countdown {
-  --text-muted: var(--sub);
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  text-align: center;
-}
-
-/* Countdown numerals follow the number type token. */
-.home-hero-countdown .countdown[data-variant='large'] .units {
-  font-family: var(--font-number);
-  font-size: var(--number-lg);
-  font-weight: var(--number-lg-weight);
-  letter-spacing: var(--number-lg-tracking);
-  line-height: var(--number-lg-line);
-}
-
-.home-hero-countdown .countdown[data-variant='large'] .name {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-body-sm);
-}
-
-/* Invitation composition and attendance */
+/* Beranda stats: the RSVP ring and its two side cards. */
 .home-stats {
   display: grid;
+  grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: var(--space-3);
 }
@@ -1146,7 +1117,6 @@ body[data-scroll-locked] .app-top-fade {
   margin-top: var(--space-2);
 }
 
-/* Let the ring use the card's width so it reads in proportion to the tile. */
 .home-total .home-total-plot {
   max-width: 190px;
 }
@@ -1174,33 +1144,34 @@ body[data-scroll-locked] .app-top-fade {
 }
 
 .home-total .home-total-legend {
-  margin-top: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* The ring carries hover and selection; each legend row is [marker | percent | label … total]. */
 .home-total [data-donut-legend],
 .home-total [data-donut-legend]:hover,
 .home-total [data-donut-legend]:focus-visible {
   --tw-ring-shadow: 0 0 #0000;
   --focus-outline-width: 0px;
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) 0;
+  padding: var(--space-1) 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  outline: none;
+  background: none;
   color: var(--strong-ink);
   font-size: var(--text-xs);
   font-weight: var(--weight-regular);
   line-height: var(--leading-body-sm);
-  outline: none;
   transition: opacity var(--duration-fast) var(--ease-standard);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The progress bar is gone; the row keeps its colour marker at the far left. */
 .home-total [data-donut-legend] > span:last-child {
   display: none;
 }
@@ -1208,22 +1179,21 @@ body[data-scroll-locked] .app-top-fade {
 .home-total [data-donut-legend] > span:first-child > span:first-child {
   display: block;
   order: -2;
-  align-self: stretch;
+  align-self: center;
   width: 3px;
-  height: auto;
+  height: var(--space-6);
   min-height: 0;
   border-radius: var(--radius-pill);
 }
 
-/* Flatten the beUI wrappers so the row's own children share one flex line. */
 .home-total [data-donut-legend] > span:first-child,
 .home-total [data-donut-legend] > span:first-child > span:nth-child(3) {
   display: contents;
 }
 
 .home-total [data-donut-legend] > span:first-child > span:nth-child(2) {
-  min-width: 0;
   flex: 1;
+  min-width: 0;
   color: var(--strong-ink);
   font-size: var(--text-xs);
   line-height: var(--leading-body-sm);
@@ -1250,11 +1220,6 @@ body[data-scroll-locked] .app-top-fade {
   font-variant-numeric: tabular-nums;
 }
 
-.home-total-legend > li:last-child [data-donut-legend] {
-  padding-bottom: 0;
-}
-
-/* A hairline separates the rows; the list itself drops beUI's stacking gap. */
 .home-total .home-total-legend > li + li {
   margin-top: 0;
 }
@@ -1263,43 +1228,29 @@ body[data-scroll-locked] .app-top-fade {
   border-top: 1px solid var(--line);
 }
 
-/* Hovering a row previews the same focus as a press: siblings fade back. */
 @media (hover: hover) {
   .home-total-legend:hover [data-donut-legend]:not(:hover) {
-    opacity: 0.4;
+    opacity: .4;
   }
 }
 
-/* A pinned segment owns the legend: the other rows fade back. */
 .home-total-chart.is-pinned [data-donut-legend] {
-  opacity: 0.4;
+  opacity: .4;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
-.home-total-chart.is-pinned [data-donut-legend][aria-pressed='true'] {
-  opacity: 1;
-}
-
-/* While pinned, hovering another row previews it without hiding the pointer's target. */
+.home-total-chart.is-pinned [data-donut-legend][aria-pressed='true'],
 .home-total-chart.is-pinned [data-donut-legend]:hover {
   opacity: 1;
 }
 
-/* The wish thread bleeds to the card edge, so it follows the 20px inset. */
-.home-stack .bento-wishes .wish-chat {
-  margin-right: calc(var(--space-5) * -1);
-  margin-bottom: calc(var(--space-5) * -1);
-  margin-left: calc(var(--space-5) * -1);
-}
-
 .home-stats-side {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: var(--space-3);
-  min-width: 0;
 }
 
-/* Tamu: guests who replied "hadir", with their pax total. */
 .home-stack .home-invites {
   display: flex;
   flex: 1;
@@ -1326,12 +1277,12 @@ body[data-scroll-locked] .app-top-fade {
   flex: 1;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-2); /* was a 10px Figma header gap */
+  gap: var(--space-2);
 }
 
 .home-invites-body {
   display: grid;
-  gap: var(--space-2); /* was a 10px Figma header gap */
+  gap: var(--space-2);
 }
 
 .home-invites-number {
@@ -1370,36 +1321,57 @@ body[data-scroll-locked] .app-top-fade {
   line-height: var(--leading-body-sm);
 }
 
-/* Belum RSVP: invitations still waiting for an answer; opens the filtered guest list. */
-.home-stack .home-rsvp-empty {
+.home-stack .home-unshared {
   display: flex;
-  flex-direction: column;
   min-height: 161px;
+  flex-direction: column;
   padding: var(--space-5);
   border: 1px solid var(--line);
   box-shadow: none;
   cursor: pointer;
 }
 
+.home-stack .home-unshared > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 @media (hover: hover) {
-  .home-stack .home-rsvp-empty:hover {
+  .home-stack .home-unshared:hover {
     border-color: var(--border-strong);
     background: var(--surface-muted);
   }
 }
 
-.home-stack .home-rsvp-empty:active {
-  transform: scale(0.995);
+.home-stack .home-unshared:active {
+  transform: scale(.995);
 }
 
-.home-rsvp-empty .home-tile-head svg {
+.home-unshared .home-tile-head svg {
   color: var(--text-secondary);
 }
 
-.home-stack .home-rsvp-empty > div {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+@media (forced-colors: active) {
+  .tabbar-wrap [role='tab'][aria-selected='true'] {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+    color: Highlight;
+  }
+
+  .tabbar-wrap :is(button, [role='tab']):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .fab, .tabbar-shell { border: 1px solid CanvasText; }
+}
+
+/* The wish thread bleeds to the card edge, so it follows the 20px inset. */
+.home-stack .bento-wishes .wish-chat {
+  margin-right: calc(var(--space-5) * -1);
+  margin-bottom: calc(var(--space-5) * -1);
+  margin-left: calc(var(--space-5) * -1);
 }
 
 /* Plan quota, package and upgrade */
@@ -1489,8 +1461,6 @@ body[data-scroll-locked] .app-top-fade {
 /* One outline for every Beranda card, matching the Tamu / Belum RSVP tiles. */
 .home-stack .home-hero,
 .home-stack .home-total,
-.home-stack .home-invites,
-.home-stack .home-rsvp-empty,
 .home-stack .home-quota-card,
 .home-stack .home-history,
 .home-stack .home-categories,
@@ -2359,20 +2329,18 @@ body[data-scroll-locked] .app-top-fade {
 /* Filter menu: an iOS 27 liquid glass panel over the beUI dropdown. */
 .guests-filter-menu.fm-sheet {
   --fm-bg: var(--glass-sheet);
-  --fm-card: transparent;
   --fm-text: var(--foreground);
   --fm-sub: var(--text-muted);
   --fm-sep: var(--glass-sep);
   --fm-accent: var(--accent);
-  --fm-press: var(--glass-press);
+  --fm-row-inset: var(--space-3);
+  --fm-hover: var(--surface-muted);
   display: flex;
-  width: 260px;
+  width: 280px;
   max-width: calc(100vw - 32px);
-  /* Stop above the floating bottom navigation (64px rail + 10px inset + safe area + gap). */
-  max-height: min(700px, calc(100dvh - 280px - var(--safe-bottom))) !important;
   flex-direction: column;
   overflow: hidden;
-  padding: var(--space-1) 0 0;
+  padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-panel);
   background: var(--fm-bg);
@@ -2389,64 +2357,55 @@ body[data-scroll-locked] .app-top-fade {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: var(--space-4);
-  scrollbar-width: none;
-  /* The fade lands on the trailing padding, so a scrollable list never cuts a row in half. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 15px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 15px), transparent);
+  max-height: max(128px, calc(100dvh - 180px - var(--safe-bottom)));
+  scrollbar-width: thin;
 }
 
-.guests-filter-menu .fm-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-/* One hairline between groups, inset like the iOS 27 menu. */
 .guests-filter-menu .fm-section + .fm-section {
-  margin-top: var(--space-1);
-  border-top: 0.5px solid var(--fm-sep);
+  margin-top: var(--space-2);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--fm-sep);
 }
 
 .guests-filter-menu .fm-header {
   margin: 0;
-  padding: var(--space-2) var(--space-4) var(--space-1);
+  padding: var(--space-2) var(--fm-row-inset) var(--space-1);
   color: var(--fm-sub);
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.08px;
-  text-transform: none;
-}
-
-.guests-filter-menu .fm-group {
-  margin: 0 var(--space-2);
-  overflow: hidden;
-  border-radius: var(--radius-control);
-  background: var(--fm-card);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
 }
 
 .guests-filter-menu .fm-row {
   display: flex;
   width: 100%;
-  min-height: var(--control-height-sm);
+  min-height: var(--control-height-md);
   align-items: center;
   justify-content: flex-start;
   gap: var(--space-3);
-  /* Trailing check slot, like the iOS 27 menu. */
-  padding: var(--space-2) var(--space-10) var(--space-2) var(--space-4);
+  padding: 0 var(--space-10) 0 var(--fm-row-inset);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--fm-text);
   font: inherit;
-  font-size: var(--text-base);
-  letter-spacing: -0.31px;
+  font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
 
+.guests-filter-menu .fm-row[aria-checked='true'] {
+  background: var(--accent-subtle);
+  color: var(--brand-ink);
+}
+
+.guests-filter-menu .fm-row[data-highlighted] {
+  background: var(--fm-hover);
+}
+
 .guests-filter-menu .fm-row:active {
-  background: var(--fm-press);
+  background: var(--glass-press);
 }
 
 .guests-filter-menu .fm-row:focus-visible {
@@ -2454,13 +2413,8 @@ body[data-scroll-locked] .app-top-fade {
   outline-offset: -2px;
 }
 
-/* Two-line row: the field name, with its direction underneath while active. */
-.guests-filter-menu .fm-row-sort {
-  min-height: var(--control-height-md);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
-}
-
+/* Two-line row: the field name, with its direction underneath while active.
+   The base row height already fits both lines. */
 .guests-filter-menu .fm-row-text {
   display: flex;
   min-width: 0;
@@ -2478,66 +2432,29 @@ body[data-scroll-locked] .app-top-fade {
 /* Trailing check, like the iOS 27 menu reference. The first child is the hover
    highlight when a row is active, so target the check slot by its size class. */
 .guests-filter-menu .fm-row > span[aria-hidden='true'][class*='size-4'] {
-  right: 14px;
-  left: auto;
+  inset-inline: auto var(--fm-row-inset);
 }
 
 .guests-filter-menu .fm-row > span[aria-hidden='true'][class*='size-4'] svg {
   color: var(--fm-accent);
 }
 
-/* Press/hover fill spans the whole row; a pill inside a list row looks detached. */
 .guests-filter-menu .fm-row > span[class*='-z-10'] {
-  border-radius: 0;
+  background: transparent;
 }
 
 .guests-filter-menu .fm-footer {
-  display: flex;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--fm-sep);
+}
+
+.guests-filter-menu .fm-row.fm-btn-reset {
   gap: var(--space-2);
-  margin-top: var(--space-1);
-  /* Same side inset as the groups, so the pill lines up with the rows above it. */
-  padding: var(--space-2) var(--space-2);
-  border-top: 0.5px solid var(--fm-sep);
+  color: var(--brand-ink);
 }
 
-.guests-filter-menu .fm-btn {
-  flex: 1;
-  height: var(--control-height-md);
-  border: 0;
-  border-radius: var(--radius-control);
-  font: inherit;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.41px;
-  cursor: pointer;
-  transition: transform var(--duration-instant) var(--ease-standard), opacity var(--duration-instant) var(--ease-standard);
-}
-
-.guests-filter-menu .fm-btn:active {
-  transform: scale(0.97);
-}
-
-/* Liquid glass reset: a translucent capsule in the danger tone. */
-.guests-filter-menu .fm-btn-reset {
-  display: flex;
-  height: var(--control-height-sm);
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--red-ink) 9%, transparent);
-  box-shadow:
-    inset 0 0 0 0.5px color-mix(in oklab, var(--red-ink) 26%, transparent),
-    inset 0 1px 0 color-mix(in oklab, var(--on-solid) 50%, transparent);
-  color: var(--red-ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: -0.2px;
-}
-
-.guests-filter-menu .fm-btn-reset svg {
-  opacity: 0.85;
-}
+.guests-filter-menu .fm-btn-reset svg { color: currentColor; }
 
 .status-tabs [class*='overflow-x-auto'] {
   border-radius: var(--radius-pill);
@@ -2584,14 +2501,33 @@ body[data-scroll-locked] .app-top-fade {
 /* Guest sheet and other grouped forms, after iOS Settings: one rounded wrapper per
    section, hairline dividers between rows, and control labels on the left. */
 .ios-form {
-  display: grid;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
   gap: var(--space-5);
   padding-bottom: var(--space-1);
 }
 
+.ios-form > * {
+  flex: none;
+}
+
+.ios-form :is(input, textarea, button, [tabindex]) {
+  scroll-margin-block: var(--space-3) var(--space-24);
+}
+
 .ios-group {
+  --ios-section-inset: calc(var(--space-4) + 1px);
   display: grid;
   gap: var(--space-2);
+}
+
+/* Section label above a grouped card, inset like iOS Settings. */
+.ios-section-title {
+  margin: 0 var(--ios-section-inset, var(--space-4));
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
 }
 
 .ios-group-body {
@@ -2620,12 +2556,68 @@ body[data-scroll-locked] .app-top-fade {
   height: 1px;
   background: var(--line);
   content: '';
+  pointer-events: none;
 }
 
 .ios-row-label {
   flex: 1;
   min-width: 0;
   font-size: var(--text-sm);
+}
+
+/* A field that shares its row: label on the left, value on the right.
+   The field keeps its own wrapper (label + input + hint), so rows stay aligned. */
+.ios-field {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  column-gap: var(--space-3);
+  align-items: center;
+}
+
+.ios-field > label {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+}
+
+.ios-row .ios-field > :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--ios-field-padding, 0);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: max(16px, var(--text-sm));
+  text-align: end;
+}
+
+.ios-field > :is(input, textarea)::placeholder {
+  color: color-mix(in oklab, var(--text-muted) 90%, var(--surface));
+  opacity: 1;
+}
+
+.ios-row .ios-field > :is(input, textarea):focus-visible {
+  color: var(--foreground);
+}
+
+.ios-row:has(.ios-field > :is(input, textarea):focus-visible) {
+  background: var(--surface-muted);
+}
+
+.ios-field > input:disabled {
+  opacity: 0.55;
+}
+
+/* Hints and errors sit under the whole row, aligned with the value. */
+.ios-field > span {
+  grid-column: 1 / -1;
+  text-align: end;
 }
 
 .invitation-type-options {
@@ -2687,16 +2679,6 @@ body[data-scroll-locked] .app-top-fade {
   display: grid;
   gap: var(--space-2);
   padding-block: var(--space-3);
-}
-
-/* The beUI stepper is 216px wide; scale it to sit on the right of a normal row. */
-.ios-stepper-scale {
-  flex: 0 0 auto;
-  zoom: 0.7;
-}
-
-.ios-row-stepper .ios-row-label {
-  white-space: nowrap;
 }
 
 /* Fields lose their own box and share the row: label left, value right. */
@@ -2776,6 +2758,10 @@ body[data-scroll-locked] .app-top-fade {
   line-height: var(--leading-body);
 }
 
+.ios-group > .ios-group-note {
+  margin-inline: var(--ios-section-inset);
+}
+
 /* Row actions: blue for a normal action, red for the destructive one. */
 .ios-action {
   display: flex;
@@ -2810,9 +2796,17 @@ body[data-scroll-locked] .app-top-fade {
   /* Sits flush with the body edge: the sheet body's 24px bottom padding is part of the scrollport. */
   bottom: calc(var(--space-6) * -1);
   z-index: 2;
-  margin: 0 calc(var(--space-4) * -1) calc(var(--space-6) * -1);
+  display: grid;
+  gap: var(--space-2);
+  margin: auto calc(var(--space-4) * -1) calc(var(--space-6) * -1);
   padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--line);
   background: var(--surface-raised);
+}
+
+/* Light sheets use the dashboard canvas, so the sticky action bar follows it. */
+:root[data-theme='light'] .ios-form-save {
+  background: var(--bg-app);
 }
 
 @media (min-width: 40.01rem) {
@@ -3015,12 +3009,6 @@ body[data-scroll-locked] .app-top-fade {
 
 /* ===== GUESTS PAGE (Tamu Tab) ===== */
 
-.guests-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 /* Toolbar: search + filter */
 .guests-toolbar {
   display: flex;
@@ -3033,22 +3021,8 @@ body[data-scroll-locked] .app-top-fade {
   min-width: 0;
 }
 
-.guests-search-field [class*='_field_'] {
-  gap: 0;
-}
-
-/* The field's visible label would repeat the placeholder; keep it for assistive tech. */
-.guests-search-field [class*='_field_'] > label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Match the filter and sort buttons: one white bordered pill per control. */
-.guests-search-field [class*='_shell_'] {
+.guests-search-field div:has(> .guests-search) {
   min-height: 40px;
   padding-inline: var(--space-3);
   border-color: var(--line);
@@ -3336,7 +3310,6 @@ body[data-scroll-locked] .app-top-fade {
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-foreground);
-  box-shadow: 0 1px 3px color-mix(in oklab, var(--accent) 28%, transparent);
 }
 
 .guest-avatar.is-print .guest-avatar-badge {
@@ -3809,18 +3782,14 @@ body[data-scroll-locked] .app-top-fade {
 }
 
 /* Ucapan page: day-grouped feed of guest wishes. */
-.wishes-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-/* The header and its subtitle sit in the page's flex stack, so the gap alone decides the rhythm (Tamu and Ucapan alike). */
+/* Dashboard tabs with subtitles share the same spacing. */
+.home-page > .page-head,
 .guests-page > .page-head,
 .wishes-page > .page-head {
   margin-bottom: 0;
 }
 
+.home-page > .page-head-sub,
 .guests-page > .page-head-sub,
 .wishes-page > .page-head-sub {
   margin-top: calc(-1 * var(--space-3));
@@ -3828,17 +3797,12 @@ body[data-scroll-locked] .app-top-fade {
 }
 
 .wishes-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  min-width: 0;
   gap: var(--space-3);
 }
 
-.wishes-filter {
-  flex: 0 1 auto;
-  max-width: 100%;
-}
+.wishes-toolbar > button { justify-self: end; }
 
 .wishes-day {
   display: flex;

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
-import { ChevronRight, Copy, ExternalLink } from 'lucide-react'
-import { publishEvent, type DashboardData } from '@/lib/dashboard'
-import { appBaseUrl, saveTemplates, type Templates } from '@/lib/whatsapp'
+import { ChevronRight, ExternalLink } from 'lucide-react'
+import { isInvitationExpired, publishEvent, type DashboardData } from '@/lib/dashboard'
+import { saveTemplates, type Templates } from '@/lib/whatsapp'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/arc/button/button'
 import { Badge } from '@/components/arc/badge/badge'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/arc/dialog/dialog'
 import { EventDetailsEditor } from './EventDetailsEditor'
+import { GiftAccountEditor } from './GiftAccountEditor'
 import { InvitationMessages } from './InvitationMessages'
 import styles from './InvitationWorkspace.module.css'
 
@@ -28,6 +29,8 @@ export function InvitationPage({ data, onShare, onChanged, notify, onOpenAccount
   const [segment, setSegment] = useState('ringkasan')
   const [editing, setEditing] = useState(false)
   const editTrigger = useRef<HTMLButtonElement>(null)
+  const [editingGift, setEditingGift] = useState(false)
+  const giftTrigger = useRef<HTMLButtonElement>(null)
   const [publishOpen, setPublishOpen] = useState(false)
   const [published, setPublished] = useState(false)
   const [publishing, setPublishing] = useState(false)
@@ -35,23 +38,23 @@ export function InvitationPage({ data, onShare, onChanged, notify, onOpenAccount
   const [error, setError] = useState('')
   const saved = event.wa_templates ?? {}
   const live = Boolean(event.published_at || published)
-  const rows = [
-    ['Judul', event.title], ['Alamat tautan', `rayarayu.id/${event.slug}`],
+  const expired = isInvitationExpired(event)
+  const rows: [label: string, value: string | null | undefined, layout?: 'link'][] = [
+    ['Judul acara', event.title], ['Alamat tautan', `rayarayu.id/${event.slug}`, 'link'],
     ['Tanggal', event.event_date && Number.isFinite(Date.parse(event.event_date))
       ? new Date(event.event_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }) : null],
-    ['Tempat', event.location], ...(event.sessions?.length ? event.sessions.map(s => [s.name, s.time_text]) : [['Sesi', null]]),
+    ['Tempat', event.location],
+    ...(event.sessions?.length
+      ? event.sessions.map(({ name, time_text }): [string, typeof time_text] => [name, time_text])
+      : [['Sesi', null] as [string, null]]),
   ]
-  const copyAddress = async () => {
-    try {
-      await navigator.clipboard.writeText(`${appBaseUrl()}/${event.slug}`)
-      notify('Alamat tautan disalin.')
-    } catch {
-      notify('Gagal menyalin alamat tautan.')
-    }
-  }
   const close = () => {
     setEditing(false)
     requestAnimationFrame(() => editTrigger.current?.focus({ preventScroll: true }))
+  }
+  const closeGift = () => {
+    setEditingGift(false)
+    requestAnimationFrame(() => giftTrigger.current?.focus({ preventScroll: true }))
   }
   const publish = async () => {
     if (publishing) return
@@ -91,20 +94,18 @@ export function InvitationPage({ data, onShare, onChanged, notify, onOpenAccount
       {segment === 'pesan' ? <InvitationMessages data={data} templates={draft ?? saved} dirty={!!draft}
         busy={saving} error={error} change={change} save={save} discard={() => { setError(''); onDraftChange(null) }} /> :
         <div className={styles.panel}>
-          <section className="ios-group" aria-label="Detail acara">
+          <section className="ios-group" aria-labelledby="ringkasan-acara">
+            <h2 className="ios-section-title" id="ringkasan-acara">Detail acara</h2>
             <div className="ios-group-body">
-              <dl className={styles.rows}>{rows.map(([label,value],i) => label === 'Alamat tautan' ? (
+               <dl className={styles.rows}>{rows.map(([label, value, layout], i) => layout === 'link' ? (
                 <div className="ios-row" key={i}>
                   <dt>{label}</dt>
-                  <dd className={styles.addressValue}>
-                    <span>{value}</span>
-                    <button type="button" className={styles.copyButton} onClick={copyAddress} aria-label="Salin alamat tautan">
-                      <Copy size={14} aria-hidden />
-                    </button>
-                  </dd>
+                  <dd className={styles.addressValue}>{value}</dd>
                 </div>
               ) : (
-                <div className="ios-row" key={i}><dt>{label}</dt><dd>{value || 'Belum diatur'}</dd></div>
+                <div className="ios-row" key={i}>
+                  <dt>{label}</dt><dd>{value || 'Belum diatur'}</dd>
+                </div>
               ))}</dl>
               <button ref={editTrigger} type="button" className={styles.editRow} onClick={() => setEditing(true)}>
                 <span>Ubah detail acara</span>
@@ -114,11 +115,24 @@ export function InvitationPage({ data, onShare, onChanged, notify, onOpenAccount
             <p className="ios-group-note">
               {live
                 ? 'Tautan pribadi per tamu dibuat di tab Tamu.'
-                : 'Alamat tautan aktif setelah undangan diterbitkan. Tautan pribadi per tamu dibuat di tab Tamu.'}
+                : 'Ini bagian awal tautan. Tautan lengkap tersedia per tamu di tab Tamu dan aktif setelah undangan diterbitkan.'}
             </p>
           </section>
-          <section className="ios-group">
-            <div className={styles.heading}><h2>Publikasi</h2><Badge pill dot tone={live ? 'success' : 'warning'}>{live ? 'Live' : 'Draf'}</Badge></div>
+          <section className="ios-group" aria-labelledby="ringkasan-tanda-kasih">
+            <h2 className="ios-section-title" id="ringkasan-tanda-kasih">Tanda Kasih</h2>
+            <div className="ios-group-body">
+              <button ref={giftTrigger} type="button" className={styles.editRow} onClick={() => setEditingGift(true)}>
+                <span>Atur rekening hadiah</span>
+                <ChevronRight size={16} aria-hidden />
+              </button>
+            </div>
+            <p className="ios-group-note">Rekening hanya ditampilkan setelah kamu menyimpan dan mengonfirmasi detailnya.</p>
+          </section>
+          <section className="ios-group" aria-labelledby="ringkasan-publikasi">
+            <div className={`ios-section-title ${styles.heading}`}>
+              <h2 id="ringkasan-publikasi">Publikasi</h2>
+              <Badge pill dot tone={live && !expired ? 'success' : 'warning'}>{expired ? 'Masa aktif berakhir' : live ? 'Terbit' : 'Draf'}</Badge>
+            </div>
             {!live && <div className={styles.publishCta}>
               <Dialog open={publishOpen} onOpenChange={v => { if (!publishing) setPublishOpen(v) }}>
                 <DialogTrigger asChild><Button variant="accent" size="lg" fullWidth>Terbitkan undangan</Button></DialogTrigger>
@@ -131,12 +145,16 @@ export function InvitationPage({ data, onShare, onChanged, notify, onOpenAccount
             {event.preview_token && <div className="ios-group-body">
               <a className="ios-action" href={`/pratinjau/${event.slug}/${event.preview_token}`} target="_blank" rel="noopener noreferrer">Buka pratinjau <ExternalLink size={15} aria-hidden /></a>
               <button type="button" className="ios-action" onClick={onShare}>Salin tautan pratinjau</button>
-              {live && onOpenGuests && <button type="button" className="ios-action" onClick={onOpenGuests}>Bagikan ke tamu</button>}
+              {live && !expired && onOpenGuests && <button type="button" className="ios-action" onClick={onOpenGuests}>Bagikan ke tamu</button>}
             </div>}
-            <p className="ios-group-note">{live ? 'Bagikan tautan pribadi setiap tamu dari tab Tamu.' : 'Periksa pratinjau. Setelah terbit, paket aktif dimulai dan alamat tautan terkunci.'}</p>
+            <p className="ios-group-note">{expired ? 'Undangan masih dapat dibaca. RSVP dan pengiriman ucapan ditutup.' : live ? 'Bagikan tautan pribadi setiap tamu dari tab Tamu.' : 'Periksa pratinjau. Setelah terbit, paket aktif dimulai dan alamat tautan terkunci.'}</p>
           </section>
         </div>}
     </div>
     {editing && <EventDetailsEditor event={event} onClose={close} onSaved={async () => { close(); notify('Detail acara disimpan.'); await onChanged() }} />}
+    {editingGift && <GiftAccountEditor key={event.id} eventId={event.id} onClose={closeGift} onSaved={enabled => {
+      closeGift()
+      notify(enabled ? 'Rekening Tanda Kasih disimpan.' : 'Tanda Kasih dinonaktifkan.')
+    }} />}
   </>
 }

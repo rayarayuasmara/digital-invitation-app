@@ -10,6 +10,17 @@ import { ScannerScreen } from '@/screens/ScannerScreen'
 
 const STORAGE_KEY = 'rr_scanner_code'
 
+function storedScannerCode() {
+  try { return localStorage.getItem(STORAGE_KEY) ?? '' } catch { return '' }
+}
+
+function rememberScannerCode(code: string) {
+  try {
+    if (code) localStorage.setItem(STORAGE_KEY, code)
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch { /* Pemindai tetap dapat digunakan tanpa penyimpanan lokal. */ }
+}
+
 export function ScannerRoute() {
   const [code, setCode] = useState('')
   const [title, setTitle] = useState('')
@@ -29,7 +40,7 @@ export function ScannerRoute() {
       setError('Kode tidak valid atau sudah diganti pemilik acara.')
       return false
     }
-    if (remember) localStorage.setItem(STORAGE_KEY, clean)
+    if (remember) rememberScannerCode(clean)
     setCode(clean)
     setTitle(info.title)
     setError('')
@@ -38,21 +49,26 @@ export function ScannerRoute() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const fromUrl = params.get('code')
-    const stored = localStorage.getItem(STORAGE_KEY) || ''
+    const fragment = new URLSearchParams(window.location.hash.slice(1))
+    const fromUrl = fragment.get('code') ?? params.get('code')
     const start = async () => {
-      if (fromUrl) {
-        if (await enter(fromUrl, true)) return setChecking(false)
+      try {
+        if (fromUrl !== null) {
+          // Tautan acara baru tidak boleh membuka acara yang tersimpan sebelumnya.
+          rememberScannerCode('')
+          await enter(fromUrl, true)
+        } else {
+          const stored = storedScannerCode()
+          if (stored && !(await enter(stored, false))) rememberScannerCode('')
+        }
+      } finally {
+        setChecking(false)
       }
-      if (stored) {
-        if (!(await enter(stored, false))) localStorage.removeItem(STORAGE_KEY)
-      }
-      setChecking(false)
     }
     let active = true
     queueMicrotask(() => {
       if (!active) return
-      if (fromUrl) window.history.replaceState(null, '', window.location.pathname)
+      if (fromUrl !== null) window.history.replaceState(null, '', window.location.pathname)
       void start()
     })
     return () => { active = false }
@@ -76,7 +92,7 @@ export function ScannerRoute() {
           code={code}
           eventTitle={title || 'Mode petugas penerima tamu'}
           onExit={() => {
-            localStorage.removeItem(STORAGE_KEY)
+            rememberScannerCode('')
             setCode('')
             setTitle('')
           }}
@@ -92,7 +108,7 @@ export function ScannerRoute() {
           <span className="gate-ic"><KeyRound size={24} aria-hidden /></span>
           <h1 style={{ margin: 0, fontSize: 'var(--text-xl)', fontWeight: 700 }}>Kode petugas</h1>
           <p style={{ margin: 0, color: 'var(--sub)', fontSize: 'var(--text-sm)' }}>
-            Masukkan kode akses acara. Minta kode ini ke pemilik undangan lewat menu Profil Acara.
+            Masukkan kode akses acara. Pemilik undangan dapat membagikannya dari menu Akun.
           </p>
         </div>
         <Input label="Kode akses acara" value={input} onChange={e => setInput(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="16 karakter" />

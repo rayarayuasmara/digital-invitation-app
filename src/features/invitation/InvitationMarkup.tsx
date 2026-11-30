@@ -1,7 +1,7 @@
-export function InvitationMarkup() {
+export function InvitationMarkup({ demo }: { demo: boolean }) {
   return (
     <>
-      <div className="app">
+      <main className="app">
 
         {/* LOADING */}
         <div id="loading" className="fullscreen" role="status">
@@ -12,8 +12,9 @@ export function InvitationMarkup() {
         {/* ERROR */}
         <div id="error-screen" className="fullscreen" hidden>
           <span className="tilde">~</span>
-          <h2 className="display">Undangan tidak ditemukan</h2>
+          <h2 className="display" id="error-title" tabIndex={-1} aria-describedby="error-text">Undangan tidak ditemukan</h2>
           <p id="error-text">Tautan undangan tidak valid atau belum terdaftar.</p>
+          <button id="error-retry" className="btn" type="button" hidden style={{ width: 'auto' }}>Coba lagi</button>
           <a href="/" className="btn light ghost" style={{ width: "auto", color: "var(--ink)", borderColor: "var(--ink)" }}>Kembali ke beranda</a>
         </div>
 
@@ -53,7 +54,8 @@ export function InvitationMarkup() {
             </div>
           </section>
 
-          <main>
+          <div id="invitation-details" inert aria-hidden="true">
+            <h1 id="invitation-title" className="sr-only" tabIndex={-1}>Undangan pernikahan</h1>
             {/* SALAM */}
             <section className="block paper salam">
               <div className="brand rv"><span className="bn">RayaRayu</span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#0B0B0B" /><path d="M4.6 8.2l2.3 2.3 4.5-4.7" stroke="#EAEAEA" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="tag">Walimatul ‘Ursy</span></div>
@@ -191,11 +193,10 @@ export function InvitationMarkup() {
             {/* STATISTIK LIVE */}
             <section className="block sky" id="stats" hidden>
               <div className="brand"><span className="bn">RayaRayu</span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#0B0B0B" /><path d="M4.6 8.2l2.3 2.3 4.5-4.7" stroke="#76B5C0" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="tag">Update langsung</span></div>
-              <h2 className="display h2" style={{ marginTop: "34px" }}>Siapa saja<br /><span className="it">yang hadir</span></h2>
+              <h2 className="display h2" style={{ marginTop: "34px" }}>Ringkasan<br /><span className="it">kehadiran</span></h2>
               <span className="tilde" style={{ marginTop: "34px" }}>~</span>
               <div className="stat-big" id="st-pax">0</div>
               <div>Orang sudah memastikan hadir</div>
-              <div className="circles" id="st-circles" aria-hidden="true"></div>
               <div className="stat-grid">
                 <div><b id="st-yes">0</b><span>Undangan hadir</span></div>
                 <div><b id="st-no">0</b><span>Belum bisa hadir</span></div>
@@ -206,12 +207,15 @@ export function InvitationMarkup() {
               </div>
             </section>
 
-            {/* AMPLOP DIGITAL */}
-            <section className="block paper" id="gift">
-              <div className="brand rv"><span className="bn">RayaRayu</span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#0B0B0B" /><path d="M4.6 8.2l2.3 2.3 4.5-4.7" stroke="#EAEAEA" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="tag">Opsional</span></div>
-              <h2 className="display h2 rv" style={{ marginTop: "34px" }}>Tanda<br /><span className="it">Kasih</span></h2>
-              <p className="lead rv">Kehadiran dan doa Anda sudah lebih dari cukup. Jika ingin berbagi kebahagiaan, Anda bisa mengirimnya lewat rekening berikut.</p>
-              <div className="gift-list" id="gift-list"></div>
+            <section className="block paper" id="gift" hidden>
+              <h2 className="display h2 rv">Tanda<br /><span className="it">Kasih</span></h2>
+              <p className="lead rv">Kehadiran dan doa Anda sudah lebih dari cukup. Jika ingin berbagi kebahagiaan, Anda bisa mengirim hadiah lewat rekening berikut.</p>
+              <div className="gift-account rv">
+                <b id="gift-bank"></b>
+                <span className="gift-number" id="gift-number"></span>
+                <span id="gift-holder"></span>
+                <button className="btn ghost sm" type="button" id="gift-copy">Salin nomor rekening</button>
+              </div>
             </section>
 
             {/* UCAPAN & DOA */}
@@ -225,9 +229,9 @@ export function InvitationMarkup() {
                   <div><small>Mengirim sebagai</small><b id="w-name">-</b></div>
                   <span className="badge st-none" id="w-badge"></span>
                 </div>
-                <label htmlFor="wish-message" className="sr" style={{ position: "absolute", left: "-9999px" }}>Tulis ucapan dan doa</label>
+                <label htmlFor="wish-message" className="sr-only">Tulis ucapan dan doa</label>
                 <textarea id="wish-message" rows={3} maxLength={300} placeholder="Tulis ucapan dan doa untuk mempelai…"></textarea>
-                <div className="quick" id="quick" aria-label="Contoh ucapan"></div>
+                <div className="quick" id="quick" role="group" aria-label="Contoh ucapan"></div>
                 <div className="row">
                   <span className="counter" id="wish-counter">0/300</span>
                   <button type="submit" id="btn-wish" className="btn">Kirim Ucapan
@@ -235,7 +239,6 @@ export function InvitationMarkup() {
                 </div>
               </form>
 
-              <div className="filters" id="filters" role="group" aria-label="Filter ucapan"></div>
               <div className="wishes" id="wishes-container" aria-live="polite">
                 <div className="skeleton"></div><div className="skeleton"></div>
               </div>
@@ -249,26 +252,28 @@ export function InvitationMarkup() {
               <p>Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
               <div className="names" id="footer-client-name">Rudi &amp; Irul</div>
             </section>
-          </main>
+          </div>
 
           {/* Banner mode pratinjau */}
           <div id="rr-preview" className="rr-preview" role="status" hidden>
-            <b>Mode pratinjau</b> — seperti yang dilihat tamu. RSVP dan ucapan dimatikan.
+            {demo
+              ? <><b>Contoh undangan</b> — data fiktif. RSVP dan ucapan tidak dikirim.</>
+              : <><b>Mode pratinjau</b> — seperti yang dilihat tamu. RSVP dan ucapan dimatikan.</>}
           </div>
 
           {/* Badge paket Free; server yang menentukan lewat kolom watermark */}
-          <a id="rr-wm" className="rr-wm" href="/" target="_blank" rel="noopener" hidden>
+          <a id="rr-wm" className="rr-wm" href="/" target="_blank" rel="noopener" hidden inert>
             Dibuat dengan <b>RayaRayu</b>
           </a>
 
           {/* Banner masa aktif berakhir */}
-          <div id="rr-notice" className="rr-notice" role="status" hidden>
+          <div id="rr-notice" className="rr-notice" role="status" hidden inert>
             <b>Masa aktif undangan telah berakhir.</b>
             <span>Isi undangan masih dapat dibaca. Hubungi pemilik undangan untuk memperpanjang.</span>
             <button type="button" id="rr-notice-x" aria-label="Tutup pemberitahuan">&times;</button>
           </div>
         </div>
-      </div>
+      </main>
 
       <div className="toast-host" id="toast-host" aria-live="polite"></div>
     </>

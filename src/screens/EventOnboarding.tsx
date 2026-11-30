@@ -8,6 +8,7 @@ import { Card } from '@/components/arc/card'
 import { Input, type InputProps } from '@/components/arc/input/input'
 import { useCollapseProgress } from '@/lib/hooks/use-collapse-progress'
 import { CreateEventError, checkEventSlug, createFirstEvent, suggestEventSlug, normalizeLocationUrl } from '@/lib/event-onboarding'
+import { planCapacity, planDuration, planPrice, plans } from '@/lib/plans'
 import { EventDateWheel, todayInJakarta } from './EventDateWheel'
 import { OnboardingWelcome } from './OnboardingWelcome'
 import styles from './EventOnboarding.module.css'
@@ -21,13 +22,10 @@ const steps = [
   { title: 'Pilih alamat tautan', copy: 'Tamu akan membuka undangan lewat alamat ini. Pilih yang mudah diingat.' },
   { title: 'Kapan acara berlangsung?', copy: 'Pilih tanggal acara. Tanggal hari ini dipilih sebagai awal.' },
   { title: 'Atur sesi dan lokasi acara', copy: 'Tambahkan satu atau lebih sesi, misalnya akad dan resepsi.' },
-  { title: 'Pilih paket', copy: 'Mulai dengan Free. Kamu bisa upgrade saat paket berbayar tersedia.' },
+  { title: 'Tinjau acara dan paket', copy: 'Acara dibuat dengan paket Free. Paket berbayar masih dalam persiapan.' },
 ] as const
 
-const paidPlans = [
-  { name: 'Pro', price: 'Rp670.000' },
-  { name: 'Max', price: 'Rp988.000' },
-] as const
+const [freePlan, ...paidPlans] = plans
 
 const firstWord = (name: string) => (name.trim().split(/\s+/)[0] ?? '').slice(0, 30)
 const normalizeSlug = (value: string) => suggestEventSlug(value).slice(0, SLUG_MAX).replace(/-+$/, '')
@@ -494,31 +492,34 @@ export function EventOnboarding({ account, onLoadEvent }: Props) {
                   <section className={styles.section} aria-label="Paket undangan">
                     <Card variant="default" padding="md" className={`${styles.planCard} ${styles.freePlan}`}>
                       <div className={styles.freePlanContent}>
-                        <span><strong>Free</strong> · 30 undangan</span>
+                        <span><strong>{freePlan.name}</strong> · {planPrice(freePlan.price)} · {planCapacity(freePlan.guests)}</span>
                         <Badge size="sm" tone="success" pill icon={<Check size={13} aria-hidden="true" />}>Dipilih</Badge>
                       </div>
+                      <p className={styles.hint}>{planDuration(freePlan)}</p>
                     </Card>
                     <div className={styles.planGrid}>
                       {paidPlans.map(plan => (
                         <Card key={plan.name} variant="default" padding="md" className={styles.planCard}>
                           <div className={styles.paidPlanContent}>
                             <strong>{plan.name}</strong>
-                            <span className={styles.planPrice}>{plan.price}</span>
+                            <span className={styles.planPrice}>{planPrice(plan.price)}</span>
                             <Badge size="sm" pill>Segera hadir</Badge>
                           </div>
+                          <p className={styles.hint}>{planCapacity(plan.guests)} · {planDuration(plan)}</p>
                         </Card>
                       ))}
                     </div>
-                    <p className={styles.hint}>Undangan disimpan sebagai draf.</p>
+                    <p className={styles.hint}>Harga paket berbayar bersifat sementara. Belum ada pembelian atau pembayaran di sini.</p>
                   </section>
                 </div>
               )}
             </div>
 
-            <div className={styles.footer}>
+            <div className={styles.footer} data-review={step === 4 || undefined}>
               <div className={styles.introCta}>
+                {step === 4 && <p className={styles.hint}>Undangan disimpan sebagai draf, tanpa biaya.</p>}
                 <Button type="submit" variant="accent" size="xl" className={styles.primary} loading={busy} fullWidth>
-                  {busy ? (saved ? 'Memuat Beranda…' : 'Membuat acara…') : saved ? 'Muat ulang Beranda' : step === 4 ? 'Buat acara' : returnToReview ? 'Ke ringkasan' : step === 3 ? 'Lanjut pilih paket' : 'Berikutnya'}
+                  {busy ? (saved ? 'Memuat Beranda…' : 'Membuat acara…') : saved ? 'Muat ulang Beranda' : step === 4 ? 'Buat acara' : returnToReview ? 'Ke ringkasan' : step === 3 ? 'Tinjau acara dan paket' : 'Berikutnya'}
                   {!busy && step < 4 && <ArrowRight size={17} aria-hidden="true" />}
                 </Button>
               </div>

@@ -13,10 +13,18 @@ export type Guest = {
   is_sent: boolean
   is_checked_in: boolean
   rsvp_status: string | null
+  pax_confirmed?: number | null
   created_at: string | null
   updated_at: string | null
   _rsvp_at: string | null
   _checkin_at: string | null
+}
+
+export function confirmedHeadcount(guest: Guest): number | null {
+  const count = guest.pax_confirmed
+  return guest.rsvp_status === 'hadir' && typeof count === 'number' && Number.isInteger(count) && count > 0
+    ? count
+    : null
 }
 
 export type GuestForm = {

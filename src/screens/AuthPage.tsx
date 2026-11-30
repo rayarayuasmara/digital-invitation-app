@@ -1,11 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '@/components/arc/button/button'
 import { Input } from '@/components/arc/input/input'
 import { PasswordField } from '@/components/arc/password-field/password-field'
 import { getSupabase } from '@/lib/supabase'
+import { BrandMark } from '@/components/BrandMark'
+import styles from './AuthPage.module.css'
 
 type Mode = 'login' | 'signup' | 'forgot'
+
+const heading: Record<Mode, string> = { login: 'Masuk', signup: 'Buat akun', forgot: 'Atur ulang kata sandi' }
 
 const subtitle: Record<Mode, string> = {
   login: 'Masuk untuk mengelola tamu dan detail acara Anda.',
@@ -26,6 +30,7 @@ export function AuthPage({ initialMode }: { initialMode: 'signup' | 'login' }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const title = useRef<HTMLHeadingElement>(null)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -36,6 +41,7 @@ export function AuthPage({ initialMode }: { initialMode: 'signup' | 'login' }) {
     setMode(next)
     setError('')
     setNotice('')
+    requestAnimationFrame(() => title.current?.focus())
   }
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -90,12 +96,13 @@ export function AuthPage({ initialMode }: { initialMode: 'signup' | 'login' }) {
   }
 
   return (
-    <main id="main-content" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24 }}>
-      <div style={{ width: '100%', maxWidth: 400 }}>
-        <h1 style={{ margin: 0, fontSize: 'var(--text-2xl)', fontWeight: 600 }}>RayaRayu</h1>
-        <p style={{ margin: '6px 0 24px', color: 'var(--text-secondary)' }}>{subtitle[mode]}</p>
+    <main id="main-content" tabIndex={-1} className={styles.page}>
+      <div className={styles.panel}>
+        <a href="/" className={styles.brand}><BrandMark size={22} /> Kembali ke RayaRayu</a>
+        <h1 ref={title} tabIndex={-1} className={styles.title}>{heading[mode]}</h1>
+        <p className={styles.intro}>{subtitle[mode]}</p>
 
-        <form onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
+        <form onSubmit={submit} className={styles.form}>
           {mode === 'signup' && (
             <>
               <Input label="Nama" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
@@ -127,6 +134,7 @@ export function AuthPage({ initialMode }: { initialMode: 'signup' | 'login' }) {
           {mode !== 'forgot' && (
             <PasswordField
               label="Password"
+              messages={{ showPassword: 'Tampilkan kata sandi', hidePassword: 'Sembunyikan kata sandi' }}
               value={password}
               onChange={e => setPassword(e.target.value)}
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
@@ -137,47 +145,31 @@ export function AuthPage({ initialMode }: { initialMode: 'signup' | 'login' }) {
           )}
 
           {mode === 'login' && (
-            <p style={{ margin: 0, textAlign: 'right' }}>
-              <button type="button" onClick={() => switchMode('forgot')} style={linkStyle}>Lupa password?</button>
+            <p className={styles.forgot}>
+              <button type="button" onClick={() => switchMode('forgot')} className={styles.link}>Lupa password?</button>
             </p>
           )}
 
-          {error && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{error}</p>}
-          {notice && <p role="status" style={{ margin: 0, color: 'var(--text-secondary)' }}>{notice}</p>}
+          {error && <p role="alert" className={`${styles.message} ${styles.error}`}>{error}</p>}
+          {notice && <p role="status" className={styles.message}>{notice}</p>}
 
-          <Button type="submit" loading={busy} variant="primary" size="lg" style={brandButton}>
+          <Button type="submit" loading={busy} variant="accent" size="lg">
             {mode === 'login' ? 'Masuk' : mode === 'signup' ? 'Daftar' : 'Kirim tautan reset'}
           </Button>
         </form>
 
-        <p style={{ margin: '20px 0 0', textAlign: 'center' }}>
+        <p className={styles.secondary}>
           {mode === 'login' && (
-            <button type="button" onClick={() => switchMode('signup')} style={linkStyle}>Belum punya akun? Daftar</button>
+            <button type="button" onClick={() => switchMode('signup')} className={styles.link}>Belum punya akun? Daftar</button>
           )}
           {mode === 'signup' && (
-            <button type="button" onClick={() => switchMode('login')} style={linkStyle}>Sudah punya akun? Masuk</button>
+            <button type="button" onClick={() => switchMode('login')} className={styles.link}>Sudah punya akun? Masuk</button>
           )}
           {mode === 'forgot' && (
-            <button type="button" onClick={() => switchMode('login')} style={linkStyle}>Kembali ke masuk</button>
+            <button type="button" onClick={() => switchMode('login')} className={styles.link}>Kembali ke masuk</button>
           )}
         </p>
       </div>
     </main>
   )
 }
-
-const brandButton = {
-  background: 'var(--accent)',
-  borderColor: 'var(--accent)',
-  color: 'var(--accent-foreground)',
-} as const
-
-const linkStyle = {
-  background: 'none',
-  border: 0,
-  padding: 0,
-  color: 'var(--accent)',
-  font: 'inherit',
-  fontWeight: 600,
-  cursor: 'pointer',
-} as const

@@ -35,6 +35,15 @@ export function tokenFromScan(raw: string) {
   return cleanToken(token)
 }
 
+export async function saveStaffScannerCode(eventId: string, rotate: boolean): Promise<string> {
+  const rpc = rotate ? 'events_rotate_scanner_code' : 'ensure_event_scanner_code'
+  const { data, error } = await getSupabase().rpc(rpc, { p_event_id: eventId })
+  if (error || data?.success !== true || typeof data.code !== 'string' || !data.code) {
+    throw new Error('Kode petugas belum bisa disimpan. Coba lagi.')
+  }
+  return data.code
+}
+
 export async function verifyScannerCode(code: string): Promise<{ title: string } | null> {
   const { data, error } = await getSupabase().rpc('scanner_event_info', { p_code: code })
   if (error || !data || !data.success) return null

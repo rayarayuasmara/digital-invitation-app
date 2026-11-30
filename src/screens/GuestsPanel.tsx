@@ -141,13 +141,6 @@ export function GuestsPanel({ data, onChanged, notify, createRequest, onCreateHa
 
   const sendWhatsApp = async (g: Guest) => {
     const message = messageFor(event, data.event?.wa_templates ?? null, g)
-    if (!g.is_sent) {
-      try {
-        await markSent(g.id)
-      } catch {
-        /* status terkirim gagal disimpan, pesan tetap dibuka */
-      }
-    }
     const phone = normalizePhone(g.phone)
     if (phone) {
       openWhatsApp(phone, message)
@@ -158,6 +151,13 @@ export function GuestsPanel({ data, onChanged, notify, createRequest, onCreateHa
         notify('Nomor WhatsApp kosong. Pesan disalin.')
       } catch {
         notify('Nomor WhatsApp kosong dan pesan gagal disalin.')
+      }
+    }
+    if (!g.is_sent) {
+      try {
+        await markSent(g.id)
+      } catch {
+        notify('Status berbagi belum tersimpan.')
       }
     }
     await onChanged()
@@ -181,6 +181,7 @@ export function GuestsPanel({ data, onChanged, notify, createRequest, onCreateHa
           <div className="guests-search-field">
             <SearchField
               label="Cari nama tamu"
+              hideLabel
               className="guests-search"
               placeholder="Cari nama tamu…"
               value={query}

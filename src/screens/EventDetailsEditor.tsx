@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, ChevronsUpDown, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, Check, ChevronsUpDown, Plus, Trash2 } from 'lucide-react'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
+import { BottomSheetForm } from '@/components/BottomSheetForm'
 import { Button } from '@/components/arc/button/button'
 import { Input } from '@/components/arc/input/input'
 import { fetchEventMapsUrl, saveEventDetails, type DashboardEvent } from '@/lib/dashboard'
@@ -114,7 +115,7 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
     setMapsError('')
 
     if (!title.trim()) return setError('Isi judul acara.')
-    if (slugEditable && nextSlug.length < 5) return setError('Alamat tautan minimal 5 karakter.')
+    if (slugChanged && nextSlug.length < 5) return setError('Alamat tautan minimal 5 karakter.')
     if (slugStatus === 'taken') return setError('Alamat tautan sudah dipakai acara lain.')
     if (!date) return setError('Pilih tanggal acara.')
     if (!venue.trim()) return setError('Isi nama tempat acara.')
@@ -163,11 +164,13 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
       detents={[0.94]}
       initialDetent={0}
     >
-      <form className="ios-form" onSubmit={submit} aria-busy={busy} noValidate>
-        <section className="ios-group" aria-label="Judul acara">
+      <BottomSheetForm onSubmit={submit} busy={busy} error={error} submitLabel="Simpan perubahan" noValidate>
+        <section className="ios-group" aria-labelledby="event-detail-title">
+          <h3 className="ios-section-title" id="event-detail-title">Detail acara</h3>
           <div className="ios-group-body">
             <div className="ios-row">
               <Input
+                fieldClassName="ios-field"
                 label="Judul acara"
                 name="judul-acara"
                 placeholder="Judul undangan"
@@ -181,6 +184,7 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
             <div className="ios-row">
               {slugEditable ? (
                 <Input
+                  fieldClassName="ios-field"
                   label="Alamat tautan"
                   description={`${LINK_PREFIX}${nextSlug || '…'}`}
                   aria-invalid={slugStatus === 'taken' ? true : undefined}
@@ -219,10 +223,13 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
           </p>
         </section>
 
-        <section className="ios-group" aria-label="Waktu dan lokasi acara">
+        <section className="ios-group" aria-labelledby="event-when-title">
+          <h3 className="ios-section-title" id="event-when-title">Waktu dan lokasi</h3>
           <div className="ios-group-body">
-            <div className="ios-row">
+            <div className={`ios-row ${styles.dateRow}`}>
               <Input
+                fieldClassName="ios-field"
+                className={styles.dateInput}
                 label="Tanggal"
                 name="tanggal-acara"
                 type="date"
@@ -230,20 +237,26 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
                 value={date}
                 onChange={event => setDate(event.target.value)}
               />
+              <CalendarDays className={styles.dateIcon} size={17} aria-hidden />
+            </div>
+            <div className="ios-row">
+              <div className={`ios-field ${styles.venueField}`}>
+                <label htmlFor="nama-tempat">Tempat</label>
+                <textarea
+                  id="nama-tempat"
+                  name="nama-tempat"
+                  placeholder="Nama gedung atau tempat"
+                  required
+                  rows={2}
+                  maxLength={80}
+                  value={venue}
+                  onChange={event => setVenue(event.target.value)}
+                />
+              </div>
             </div>
             <div className="ios-row">
               <Input
-                label="Tempat"
-                name="nama-tempat"
-                placeholder="Nama gedung atau tempat"
-                required
-                maxLength={80}
-                value={venue}
-                onChange={event => setVenue(event.target.value)}
-              />
-            </div>
-            <div className="ios-row">
-              <Input
+                fieldClassName="ios-field"
                 label="Kota"
                 name="kota"
                 placeholder="Opsional"
@@ -254,6 +267,7 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
             </div>
             <div className="ios-row">
               <Input
+                fieldClassName="ios-field"
                 label="Tautan lokasi"
                 name="google-maps"
                 type="url"
@@ -292,7 +306,8 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
           )}
         </section>
 
-        <section className="ios-group" aria-label="Sesi acara">
+        <section className="ios-group" aria-labelledby="event-sessions-title">
+          <h3 className="ios-section-title" id="event-sessions-title">Sesi acara</h3>
           <div className="ios-group-body">
             {sessions.map((session, index) => (
               <div key={session.key} className={styles.sessionRow}>
@@ -341,13 +356,7 @@ export function EventDetailsEditor({ event, onClose, onSaved }: Props) {
           <p className="ios-group-note">Setiap sesi tampil dengan waktunya sendiri di undangan.</p>
         </section>
 
-        <div className="ios-form-save">
-          {error && <p role="alert" className="form-error">{error}</p>}
-          <Button type="submit" variant="accent" size="xl" fullWidth loading={busy}>
-            Simpan perubahan
-          </Button>
-        </div>
-      </form>
+      </BottomSheetForm>
     </BottomSheet>
   )
 }

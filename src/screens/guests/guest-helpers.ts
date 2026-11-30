@@ -1,18 +1,10 @@
 import type { BadgeTone } from '@/components/arc/badge/badge'
 import type { Guest, GuestForm } from '@/lib/guests'
+import { statusLabels } from '@/lib/guest-status'
 
-export type GuestStatus = 'semua' | 'hadir' | 'tidak_hadir' | 'pending' | 'belum_terkirim' | 'check_in'
+export type GuestStatus = keyof typeof statusLabels
 export type Status = GuestStatus
 export type SortKey = 'nama' | 'dibuat' | 'diubah'
-
-export const statusLabels: Record<GuestStatus, string> = {
-  semua: 'Semua',
-  hadir: 'Hadir',
-  tidak_hadir: 'Absen',
-  pending: 'Pending',
-  belum_terkirim: 'Unsent',
-  check_in: 'Check-in',
-}
 
 export const statusTabs = (Object.keys(statusLabels) as GuestStatus[]).map(value => ({
   value,

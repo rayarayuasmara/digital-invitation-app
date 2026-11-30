@@ -15,6 +15,8 @@ export interface SelectProps extends Omit<ComponentPropsWithoutRef<typeof Select
   placeholder?: string;
   id?: string;
   className?: string;
+  /** Puts the label inside the trigger, so the whole row opens the menu. */
+  row?: boolean;
   options: { value: string; label: string; disabled?: boolean }[];
 }
 
@@ -28,11 +30,12 @@ const valueRoll: Variants = {
 const valueFade: Variants = { enter: { opacity: 0 }, center: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: motionTokens.duration.instant } }, exit: { opacity: 0, transition: { duration: motionTokens.duration.instant } } };
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
-  { label, description, placeholder = "Select an option", options, id, className, disabled, onValueChange, ...rootProps },
+  { label, description, placeholder = "Select an option", options, id, className, disabled, row = false, onValueChange, ...rootProps },
   ref,
 ) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
+  const labelId = row ? `${controlId}-label` : undefined;
   const hintId = description ? `${controlId}-description` : undefined;
   const reduceMotion = useReducedMotion();
   const [uncontrolledValue, setUncontrolledValue] = useState(rootProps.defaultValue ?? "");
@@ -44,15 +47,17 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   if (previousIndex !== index) { setPreviousIndex(index); setDirection(index > previousIndex ? 1 : -1); }
 
   return (
-    <div className={styles.field}>
-      <label htmlFor={controlId}>{label}</label>
+    <div className={[styles.field, row ? styles.rowField : ""].filter(Boolean).join(" ")}>
+      {!row && <label htmlFor={controlId}>{label}</label>}
       <SelectPrimitive.Root {...rootProps} disabled={disabled} onValueChange={(next) => { setUncontrolledValue(next); onValueChange?.(next); }}>
         <SelectPrimitive.Trigger
           ref={ref}
           id={controlId}
+          aria-labelledby={labelId}
           aria-describedby={hintId}
-          className={[styles.trigger, className].filter(Boolean).join(" ")}
+          className={[styles.trigger, row ? styles.rowTrigger : "", className].filter(Boolean).join(" ")}
         >
+          {row && <span id={labelId} className={styles.rowLabel}>{label}</span>}
           {/* Radix keeps the real value for assistive tech; the visible copy below animates between values. */}
           <span className={styles.srOnly}><SelectPrimitive.Value placeholder={placeholder} /></span>
           <span className={styles.valueText} aria-hidden="true">
@@ -65,7 +70,13 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
           </SelectPrimitive.Icon>
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal>
-          <SelectPrimitive.Content className={styles.content} position="popper" sideOffset={4} collisionPadding={12}>
+          <SelectPrimitive.Content
+            className={[styles.content, row ? styles.rowContent : ""].filter(Boolean).join(" ")}
+            position="popper"
+            sideOffset={4}
+            align={row ? "end" : undefined}
+            collisionPadding={12}
+          >
             <SelectPrimitive.ScrollUpButton className={styles.scrollButton}>
               <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" />
             </SelectPrimitive.ScrollUpButton>

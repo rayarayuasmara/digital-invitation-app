@@ -1,4 +1,4 @@
-import type { Guest } from '@/lib/guests'
+import { confirmedHeadcount, type Guest } from '@/lib/guests'
 import type { Wish } from '@/lib/wishes'
 
 export type AppNotification = {
@@ -42,10 +42,11 @@ export function buildNotifications(wishes: Wish[], guests: Guest[], wishesSeen: 
     if (g._rsvp_at && (g.rsvp_status === 'hadir' || g.rsvp_status === 'tidak_hadir' || g.rsvp_status === 'absen')) {
       const at = new Date(g._rsvp_at).getTime()
       const attending = g.rsvp_status === 'hadir'
+      const count = confirmedHeadcount(g)
       items.push({
         id: `rsvp:${g.id}`,
         title: `${g.group_name} ${attending ? 'akan hadir' : 'tidak bisa hadir'}`,
-        description: `Konfirmasi RSVP · ${g.max_pax} orang`,
+        description: count === null ? 'Jawaban RSVP' : `RSVP · ${count.toLocaleString('id-ID')} orang terkonfirmasi`,
         time: timeAgo(g._rsvp_at),
         at,
         read: at <= localSeen,
@@ -57,7 +58,7 @@ export function buildNotifications(wishes: Wish[], guests: Guest[], wishesSeen: 
       items.push({
         id: `checkin:${g.id}`,
         title: `${g.group_name} sudah check-in`,
-        description: `${g.max_pax} orang masuk`,
+        description: 'Undangan tercatat saat check-in',
         time: timeAgo(g._checkin_at),
         at,
         read: at <= localSeen,

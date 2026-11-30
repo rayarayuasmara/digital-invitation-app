@@ -16,12 +16,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getSupabase().auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setLoading(false)
-    })
     const { data: sub } = getSupabase().auth.onAuthStateChange((_event, next) => {
       setSession(next)
+      setLoading(false)
     })
     return () => sub.subscription.unsubscribe()
   }, [])

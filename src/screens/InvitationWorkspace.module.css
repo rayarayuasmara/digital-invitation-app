@@ -1,36 +1,63 @@
 .workspace, .panel { display: grid; gap: var(--space-5); min-width: 0; }
-.workspace h2, .workspace h3, .workspace p, .rows, .rows dd { margin: 0; }
-.workspace h2 { font-size: var(--text-lg); }
-.workspace h3 { font-size: var(--text-base); font-weight: var(--weight-semibold); }
-.workspace p, .theme small { font-size: var(--text-sm); color: var(--text-secondary); }
-.panel header p { margin-top: var(--space-1); }
+.heading h2, .customBody p, .rows, .rows dd { margin: 0; }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.heading h2 { font: inherit; }
 .rows dt { flex: 1; }
 .rows dd { flex: 2; color: var(--text-secondary); text-align: end; }
 .rows dt, .rows dd { overflow-wrap: anywhere; font-size: var(--text-sm); padding-block: var(--space-2); }
 .workspace :global(.ios-action) { text-decoration: none; }
 .workspace :global(.ios-action + .ios-action) { border-top: 1px solid var(--line); }
-.themes { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); }
-.themesBlock { display: grid; gap: var(--space-2); }
-.themesHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.theme { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; }
-.theme:has(:checked) { border-color: var(--accent); background: var(--accent-subtle); }
+.themes { min-width: 0; margin: 0; padding: 0; }
+.theme { padding-block: var(--space-3); font-size: var(--text-sm); cursor: pointer; }
+.theme:has(:checked) { background: var(--accent-subtle); }
+.theme:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .theme input { accent-color: var(--accent); }
 .theme span { display: grid; }
 .theme small {
   display: -webkit-box;
-  min-height: 2lh;
   overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.workspace .customHint { color: var(--text-muted); }
-.preview { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface-muted); border-radius: var(--radius-control); }
-.bubble { padding: var(--space-4); border-radius: 0 var(--radius-control) var(--radius-control); background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-sm); }
-.custom { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); }
-.custom summary { cursor: pointer; font-weight: var(--weight-medium); }
-.custom label { display: block; margin-block: var(--space-3) var(--space-1); }
-.custom textarea { width: 100%; padding: var(--space-3); resize: vertical; font: inherit; color: var(--foreground); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); }
+/* WhatsApp palette applies only to the simulated conversation. */
+.preview {
+  --wa-canvas: #efeae2;
+  --wa-bubble: #d9fdd3;
+  --wa-ink: #111b21;
+  padding: var(--space-4);
+  background: var(--wa-canvas);
+  color: var(--wa-ink);
+}
+:global(:root[data-theme='dark']) .preview {
+  --wa-canvas: #0b141a;
+  --wa-bubble: #005c4b;
+  --wa-ink: #e9edef;
+}
+.customBody p { font-size: var(--text-xs); }
+.bubble {
+  justify-self: end;
+  width: 100%;
+  max-width: 42ch;
+  padding: var(--space-4);
+  border-radius: var(--radius-control) 0 var(--radius-control) var(--radius-control);
+  background: var(--wa-bubble);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.custom { display: block; }
+.custom summary { display: flex; min-height: 50px; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); color: var(--foreground); font-weight: var(--weight-medium); cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.custom summary::-webkit-details-marker { display: none; }
+.custom summary:active { background: var(--surface-muted); }
+.customChevron { margin-left: auto; color: var(--text-muted); transition: transform var(--duration-standard) var(--ease-standard); }
+.custom[open] .customChevron { transform: rotate(180deg); }
+.customBody { display: grid; gap: var(--space-2); padding: 0 var(--space-4) var(--space-4); }
+.custom label { display: block; color: var(--text-secondary); font-size: var(--text-xs); }
+.custom textarea { width: 100%; min-height: 180px; padding: var(--space-3); resize: vertical; border: 1px solid var(--line); border-radius: calc(var(--radius-control) - 2px); background: var(--surface-muted); color: var(--foreground); font: inherit; font-size: var(--text-sm); line-height: var(--leading-body); }
+.custom textarea:focus-visible { border-color: var(--border-strong); outline: none; }
+@media (prefers-reduced-motion: reduce) { .customChevron { transition: none; } }
 .tokens { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
 .workspace .form-error { color: var(--red-ink); }
 
@@ -76,34 +103,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 .editRow:active { background: var(--surface-muted); }
+.editRow:first-child { border-top: 0; }
 
 .addressValue {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
   min-width: 0;
-}
-.addressValue > span {
   overflow-wrap: anywhere;
   text-align: end;
 }
-.copyButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.copyButton:active { color: var(--brand-ink); }
 
-.publishCta { display: grid; gap: var(--space-2); padding: 0 var(--space-4); }
-.workspace .publishHint { color: var(--text-muted); }
+.publishCta { display: grid; gap: var(--space-2); padding: 0 var(--ios-section-inset); }
+.publishHint { margin: 0; color: var(--text-muted); font-size: var(--text-xs); }

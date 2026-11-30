@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, isValidElement, useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import type { ButtonHTMLAttributes, ReactNode, Ref, RefObject } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref, RefObject } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion } from "motion/react";
 import type { TargetAndTransition, Variants } from "motion/react";
 import { motionTokens } from "../lib/motion-tokens";
@@ -17,6 +17,20 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   /** Fills the parent's width, for form and dialog actions. */
   fullWidth?: boolean;
 }
+
+type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> &
+  Pick<ButtonProps, "variant" | "size" | "fullWidth"> & { href: string };
+
+function buttonClasses(variant: ButtonVariant, size: ButtonSize, fullWidth: boolean, className?: string) {
+  return [styles.button, styles[variant], styles[size], fullWidth ? styles.fullWidth : "", className].filter(Boolean).join(" ");
+}
+
+export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
+  { className, variant = "primary", size = "md", fullWidth = false, ...props },
+  ref,
+) {
+  return <a {...props} ref={ref} className={buttonClasses(variant, size, fullWidth, className)} />;
+});
 
 /** Icon buttons press a little deeper, wide buttons a little less, so every size reads as the same push. */
 const pressVariants: Variants = {
@@ -97,7 +111,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const popup = props["aria-haspopup"];
   const anchorsLayer = (popup !== undefined && popup !== false && popup !== "false") || props.role === "combobox" || (props as Record<string, unknown>)["data-state"] !== undefined;
   const inert = disabled || loading || props["aria-disabled"] === true || props["aria-disabled"] === "true";
-  const classes = [styles.button, styles[variant], styles[size], fullWidth ? styles.fullWidth : "", className].filter(Boolean).join(" ");
+  const classes = buttonClasses(variant, size, fullWidth, className);
 
   return (
     <motion.button

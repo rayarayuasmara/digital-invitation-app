@@ -1,0 +1,10 @@
+/* Shared identity roles. Surface layouts own their background and type scale. */
+:root {
+  --rr-interface-font: var(--type-font-family-body);
+  --rr-action: var(--color-blue-500);
+  --rr-action-hover: var(--color-blue-600);
+  --rr-on-action: var(--color-neutral-white);
+  --rr-link-on-dark: var(--color-blue-200);
+  --rr-focus-width: 2px;
+  --rr-focus-offset: 3px;
+}

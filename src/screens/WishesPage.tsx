@@ -5,7 +5,7 @@ import { Badge } from '@/components/arc/badge/badge'
 import { Button } from '@/components/arc/button/button'
 import { ChatBubbleIcon } from '@/components/ChatBubbleIcon'
 import { PageHeader } from '@/components/PageHeader'
-import { Tabs, TabsList, TabsTrigger } from '@/components/motion/tabs'
+import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import type { DashboardData } from '@/lib/dashboard'
 import { initialsName } from '@/lib/text'
 import { fetchWishes, fetchWishesPage, markWishesSeen } from '@/lib/wishes'
@@ -161,19 +161,13 @@ export function WishesPage({ data, notify, onOpenAccount, onChanged, onSeen, fil
       />
 
       <div className="wishes-toolbar">
-        <div className="status-tabs wishes-filter" data-beui>
-          <Tabs value={filter} onValueChange={value => onFilterChange(value === 'baru' ? 'baru' : 'semua')} variant="segment"
-            labels={{ scrollLeft: 'Gulir filter ke kiri', scrollRight: 'Gulir filter ke kanan' }}>
-            <TabsList aria-label="Saring ucapan" className="rounded-full" wrapperClassName="rounded-full">
-              <TabsTrigger value="semua" className="min-h-10 rounded-full text-interface-label" indicatorClassName="rounded-full">
-                Semua <Badge size="sm" pill>{total}</Badge>
-              </TabsTrigger>
-              <TabsTrigger value="baru" className="min-h-10 rounded-full text-interface-label" indicatorClassName="rounded-full">
-                Belum dibaca{unread > 0 && <> <Badge size="sm" pill>{unread}</Badge></>}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
+        <SegmentedControl label="Saring ucapan" value={filter} fullWidth
+          onValueChange={value => onFilterChange(value === 'baru' ? 'baru' : 'semua')}
+          options={[
+            { value: 'semua', label: 'Semua', accessory: <Badge size="sm" pill>{total}</Badge> },
+            { value: 'baru', label: 'Belum dibaca', accessory: unread > 0 ? <Badge size="sm" pill>{unread}</Badge> : undefined },
+          ]}
+        />
 
         {unread > 0 && (
           <Button variant="accentOutline" size="sm" onClick={markSeen} disabled={loadingMore} loading={marking}>

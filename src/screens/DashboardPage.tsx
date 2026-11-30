@@ -51,6 +51,7 @@ export function DashboardPage() {
   const hasDataRef = useRef(false)
   const mainRef = useRef<HTMLElement>(null)
   const scannerRef = useRef<HTMLDivElement>(null)
+  const scannerReturnFocus = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const sync = () => setSearch(readSearch())
@@ -168,16 +169,22 @@ export function DashboardPage() {
 
   const openScanner = () => {
     if (data?.event?.scanner_code) {
+      const trigger = document.activeElement
+      scannerReturnFocus.current = trigger instanceof HTMLElement && !trigger.closest('.fab-menu') ? trigger : null
       setScannerOpen(true)
       return true
     }
-    notify('Kode pemindai belum tersedia.')
-    return false
+    setAccountOpen(true)
+    return true
   }
 
   const closeScanner = () => {
     setScannerOpen(false)
-    requestAnimationFrame(() => mainRef.current?.querySelector<HTMLButtonElement>('button.fab')?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => {
+      const trigger = scannerReturnFocus.current
+      const target = trigger?.isConnected ? trigger : mainRef.current?.querySelector<HTMLButtonElement>('button.fab')
+      target?.focus({ preventScroll: true })
+    })
   }
 
   const onScannerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -267,7 +274,7 @@ export function DashboardPage() {
 
   return (
     <>
-    <main ref={mainRef} id="main-content" className={`app${tab === 'tamu' ? ' app--guests' : ''}`} tabIndex={-1} inert={scannerOpen}>
+    <main ref={mainRef} id="main-content" className={`app app--dashboard${tab === 'tamu' ? ' app--guests' : ''}`} tabIndex={-1} inert={scannerOpen}>
       {tab === 'beranda' && (
         <HomePage
           data={data}
@@ -277,7 +284,8 @@ export function DashboardPage() {
           }}
           onOpenInvitation={openInvitation}
           onOpenAccount={() => setAccountOpen(true)}
-          onAddFirstGuest={data.stats.total_guests === 0 ? addGuest : undefined}
+          onAddFirstGuest={addGuest}
+          onOpenScanner={openScanner}
         />
       )}
       {tab === 'tamu' && (
@@ -335,7 +343,10 @@ export function DashboardPage() {
         unreadWishes={unreadWishes}
       />
 
-      <AccountSheet open={accountOpen} data={data} notify={notify} onClose={() => setAccountOpen(false)} onEventDeleted={load} onOpenInvitation={openInvitation} />
+      <AccountSheet open={accountOpen} data={data} notify={notify} onClose={() => setAccountOpen(false)} onEventDeleted={load} onOpenInvitation={openInvitation}
+        onScannerCodeChanged={(eventId, code) => setData(current => current?.event?.id === eventId
+          ? { ...current, event: { ...current.event, scanner_code: code } }
+          : current)} />
 
       {notice && (
         <div className="toast-layer">
@@ -351,7 +362,7 @@ export function DashboardPage() {
 
     </main>
       {scannerOpen && data.event?.scanner_code && (
-        <div ref={scannerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Pemindai tamu" onKeyDown={onScannerKeyDown}>
+        <div ref={scannerRef} className="scanner-dialog" tabIndex={-1} role="dialog" aria-modal="true" aria-label="Pemindai tamu" onKeyDown={onScannerKeyDown}>
           <ScannerScreen code={data.event.scanner_code} eventTitle={data.event.title} onExit={closeScanner} />
         </div>
       )}

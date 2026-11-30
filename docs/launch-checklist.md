@@ -15,7 +15,7 @@ Hal-hal yang **tidak bisa dikerjakan dari kode** dan harus disetel manual.
 | Redirect URLs | `https://<domain-produksi>/**` |
 | Redirect URLs | `http://localhost:3000/**` (khusus development) |
 
-Kode di `dashboard.html` mengirim dua tujuan redirect:
+Kode auth Next.js mengirim dua tujuan redirect:
 
 | Alur | `emailRedirectTo` |
 |---|---|
@@ -45,25 +45,24 @@ Kalau dinyalakan, pastikan nomor 1 sudah benar lebih dulu.
 
 ## 3. Reset password
 
-Belum ada tombol "Lupa password?" di halaman login. Selama belum ada:
-
-- Pengguna harus menghubungi WhatsApp untuk reset manual.
-- Ini **hambatan nyata** begitu ada pengguna berbayar.
+Uji "Lupa password?" di `/login` terhadap Supabase staging, termasuk tautan
+salah, kedaluwarsa, dan sudah dipakai. Masukkan origin preview yang dipakai
+ke daftar Redirect URLs staging sebelum menguji.
 
 ---
 
 ## 4. Nomor WhatsApp
 
-Masih placeholder `6281234567890` di:
-
-- `index.html` — 4 tautan (hero, 3 kartu harga, footer harga)
-- `dashboard.html` — tombol Upgrade di kartu Paket
+CTA konsultasi custom memakai `NEXT_PUBLIC_CUSTOM_SALES_WHATSAPP` bila diisi.
+Alur distribusi undangan memakai nomor pada data tamu, bukan nomor konsultasi.
 
 ---
 
 ## 5. Uji sebelum deploy
 
-- [ ] Buka undangan lama `/<slug>/<token>` — harus tampil normal.
+- [ ] Jalankan `SMOKE_APP_URL=http://localhost:3000 npm run test:smoke` terhadap build
+      dengan konfigurasi Supabase staging atau fixture. Tes HTTP tidak memvalidasi token ke Supabase.
+- [ ] Buka `/<slug>/<token>` dan `/invitation.html?token=…` — keduanya memuat undangan personal.
 - [ ] Daftar akun baru → konfirmasi email menuju domain produksi.
 - [ ] Login → dashboard hanya menampilkan **Home**, tidak menembus tab lain saat scroll.
 - [ ] Tab Acara → tombol share menyalin tautan pratinjau, bukan tautan mati.
@@ -81,12 +80,26 @@ Masih placeholder `6281234567890` di:
       password baru tersimpan dan langsung masuk dashboard.
 - [ ] Tautan reset yang sudah dipakai/kedaluwarsa menampilkan pesan yang jelas,
       bukan halaman kosong.
+- [ ] Dua akun staging tidak bisa melihat atau mengubah data acara satu sama lain.
+- [ ] Ringkasan publik hanya menampilkan agregat untuk undangan aktif; RPC
+      ringkasan lama tidak dapat diakses oleh `anon` atau `authenticated`.
+- [ ] Acara baru bisa membuat kode petugas dari menu Akun. Tautan lama berhenti
+      berfungsi setelah kode diganti; tautan baru membuka acara yang benar.
+- [ ] Di dua perangkat, check-in tamu yang sama menghasilkan satu sukses dan
+      satu duplikat. Timestamp pertama tetap, termasuk saat daftar belum diperbarui.
+- [ ] Di Safari iOS dan Chrome Android via HTTPS, uji izin kamera, QR fisik,
+      pencarian manual, dan pembukaan WhatsApp saat koneksi lambat.
 
 ---
 
 ## 6. Urutan deploy
 
-1. Migrasi DB (kalau ada) — **selalu sebelum** frontend.
-2. Push ke `main` → Vercel auto-deploy.
-3. Set Site URL (kalau domain berubah).
-4. Uji poin 5 di perangkat sungguhan.
+1. Uji dari kandidat commit yang sama: `npm ci`, `npm run build`, `npm run typecheck`, dan `npm run lint`.
+2. Siapkan Vercel Preview untuk root repo dan Next.js. Pastikan
+   `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` tersedia
+   di Preview dan menunjuk ke Supabase staging.
+3. Terapkan migrasi yang diperlukan di staging, lalu selesaikan checklist
+   perangkat. Pastikan frontend lama masih bisa membuka undangan jika rollback;
+   cabut akses ringkasan RSVP individual secara permanen.
+4. Setelah pengguna menyatakan **aman** dan menyetujui rilis, jadwalkan migrasi
+   produksi, promosi kandidat ke `main` dengan `--ff-only`, dan smoke test produksi.
